@@ -416,7 +416,7 @@ export function AskFraudLens() {
         <button
           type="button"
           onClick={() => setChatOpen(true)}
-          className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full border border-border-strong bg-surface/95 px-4 text-xs font-semibold text-fg shadow-lg backdrop-blur hover:bg-surface-elevated"
+          className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full border border-border-strong bg-surface px-4 text-xs font-semibold text-fg shadow-md hover:bg-surface-elevated"
         >
           <MessageCircleQuestion className="h-4 w-4 text-primary" aria-hidden="true" />
           <span className="hidden sm:inline">{hi ? "FraudLens से पूछें" : "Ask FraudLens"}</span>

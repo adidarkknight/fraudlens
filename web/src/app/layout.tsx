@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_Devanagari, Space_Grotesk } from "next/font/google";
+import { Inter, Noto_Sans_Devanagari, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AppProviders } from "@/components/providers";
 import { AppShell } from "@/components/app-shell";
@@ -10,9 +10,10 @@ const inter = Inter({
   display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-space-grotesk",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-plus-jakarta",
   display: "swap",
 });
 
@@ -25,7 +26,7 @@ const notoDevanagari = Noto_Sans_Devanagari({
 export const metadata: Metadata = {
   title: "FraudLens — Scam Detection & Fraud Response (India)",
   description:
-    "Check suspicious SMS, emails, links, and calls in English and Hindi before money leaves your account.",
+    "Check suspicious SMS, emails, links, and payments in English and Hindi before money leaves your account.",
 };
 
 // Prevent theme flash before hydration
@@ -49,7 +50,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${inter.variable} ${spaceGrotesk.variable} ${notoDevanagari.variable}`}
+      className={`dark ${inter.variable} ${plusJakarta.variable} ${notoDevanagari.variable}`}
       suppressHydrationWarning
     >
       <head>

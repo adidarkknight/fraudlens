@@ -71,7 +71,7 @@
 
 @theme inline {
   --font-sans: var(--font-inter), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-space-grotesk), var(--font-inter), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-plus-jakarta), var(--font-inter), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif;
   --color-bg: var(--fl-bg);
   --color-surface: var(--fl-surface);
   --color-surface-elevated: var(--fl-surface-elevated);

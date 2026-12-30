@@ -34,7 +34,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
     return (
       <Link
         href="/signin"
-        className={`fl-focus-ring inline-flex items-center justify-center gap-2 rounded-full border border-border-strong bg-surface/90 text-xs font-semibold text-fg shadow-md backdrop-blur-md transition-colors hover:bg-surface-elevated ${
+        className={`fl-focus-ring inline-flex items-center justify-center gap-2 rounded-full border border-border-strong bg-surface text-xs font-semibold text-fg transition-colors hover:bg-surface-elevated ${
           compact ? "h-9 px-3" : "h-10 px-4"
         }`}
       >

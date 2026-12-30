@@ -170,7 +170,7 @@ export function Sidebar() {
       </a>
 
       {/* Always-visible slim Top Bar: Brand stays top-left even when sidebar collapses; User Manual + Lang + Theme + Profile pfp stay top-right */}
-      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between border-b border-border bg-bg/92 px-3 backdrop-blur-md sm:px-4">
+      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between border-b border-border bg-bg px-3 sm:px-4">
         <div className="flex items-center gap-2">
           {/* Mobile menu button */}
           <button

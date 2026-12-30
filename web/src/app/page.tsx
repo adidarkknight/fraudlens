@@ -138,7 +138,7 @@ export default function HomePage() {
 
           <form
             onSubmit={handleCheckSubmit}
-            className="mt-5 flex w-full max-w-[460px] items-center gap-2 rounded-full border border-border-strong bg-surface/85 p-1.5 backdrop-blur-md"
+            className="mt-5 flex w-full max-w-[460px] items-center gap-2 rounded-full border border-border-strong bg-surface/95 p-1.5"
           >
             <label htmlFor="hero-scan-input" className="sr-only">
               {t.hero.placeholder}
