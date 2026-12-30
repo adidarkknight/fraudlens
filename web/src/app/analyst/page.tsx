@@ -33,6 +33,7 @@ export default function AnalystPage() {
   const hi = lang === "hi";
 
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [auditLogs, setAuditLogs] = useState<{ id: string; actor_role: string; action: string; target_type: string; created_at: string }[]>([]);
   const [stats, setStats] = useState<AlertStats | null>(null);
   const [severityFilter, setSeverityFilter] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("");
@@ -55,11 +56,14 @@ export default function AnalystPage() {
       if (search.trim()) params.set("q", search.trim());
 
       try {
-        const [aRes, sRes] = await Promise.all([
+        const [aRes, sRes, lRes] = await Promise.all([
           fetch(`${API_BASE_URL}/alerts?${params.toString()}`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
           fetch(`${API_BASE_URL}/alerts/stats`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          fetch(`${API_BASE_URL}/audit-logs?limit=15`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
@@ -69,6 +73,7 @@ export default function AnalystPage() {
         }
         if (aRes.ok && active) setAlerts((await aRes.json()) as AlertItem[]);
         if (sRes.ok && active) setStats((await sRes.json()) as AlertStats);
+        if (lRes.ok && active) setAuditLogs((await lRes.json()) as { id: string; actor_role: string; action: string; target_type: string; created_at: string }[]);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Failed to fetch alerts.");
       }
@@ -217,6 +222,25 @@ export default function AnalystPage() {
               </article>
             ))}
           </div>
+
+          <section className="fl-card overflow-hidden">
+            <div className="border-b border-border px-6 py-4">
+              <h2 className="text-base font-semibold text-fg">
+                {hi ? "ऑडिट लॉग (हालिया 15)" : "Audit Log (Recent 15)"}
+              </h2>
+            </div>
+            <ul className="divide-y divide-border text-xs">
+              {auditLogs.map((l) => (
+                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-6 py-3">
+                  <span>
+                    <strong className="text-fg">{l.action}</strong>{" "}
+                    <span className="text-fg-muted">({l.actor_role} · {l.target_type})</span>
+                  </span>
+                  <span className="text-fg-muted">{new Date(l.created_at).toLocaleString()}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         </>
       )}
     </div>
