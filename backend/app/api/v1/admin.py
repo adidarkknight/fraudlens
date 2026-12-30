@@ -10,6 +10,7 @@ from app.api.v1.calls import normalize_phone_e164
 from app.core.database import get_db
 from app.core.security import enforce_rate_limit, require_roles
 from app.models.entities import AuditLog, PhoneNumberRecord, User, UserRole
+from app.jobs.retention import purge_expired_records
 from app.schemas.common import AuditLogOut
 from app.schemas.phase5 import AdminNumberIn, AdminNumberOut
 from app.services.news_fetcher import refresh_news_from_rss
@@ -155,6 +156,27 @@ async def admin_refresh_news(
             action="admin.news_refreshed",
             target_type="news",
             target_id="rss",
+            details=summary,
+        )
+    )
+    db.commit()
+    return summary
+
+
+@admin_router.post("/retention/purge", summary="Run DPDP retention purge for expired scans & call events (admin only)")
+def admin_run_retention_purge(
+    admin_user: Annotated[User, Depends(require_roles(UserRole.ADMIN))],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict:
+    summary = purge_expired_records(db)
+    db.add(
+        AuditLog(
+            id=str(uuid.uuid4()),
+            actor_id=admin_user.id,
+            actor_role=admin_user.role.value,
+            action="admin.retention_purged",
+            target_type="system",
+            target_id="retention",
             details=summary,
         )
     )

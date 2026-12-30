@@ -1,0 +1,25 @@
+# FraudLens FastAPI Backend — Production Container
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+# Create non-root runtime user
+RUN addgroup --system fraudlens && adduser --system --ingroup fraudlens fraudlens
+
+COPY requirements.txt .
+RUN pip install --upgrade pip && pip install -r requirements.txt
+
+COPY alembic.ini .
+COPY alembic ./alembic
+COPY app ./app
+
+RUN chown -R fraudlens:fraudlens /app
+USER fraudlens
+
+EXPOSE 8000
+
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -18,3 +18,4 @@ os.environ["FIELD_ENCRYPTION_KEY"] = Fernet.generate_key().decode()
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["GOOGLE_WEB_RISK_API_KEY"] = ""
 os.environ["GOOGLE_SAFE_BROWSING_API_KEY"] = ""
+os.environ["RATE_LIMIT_PER_MINUTE"] = "500"
