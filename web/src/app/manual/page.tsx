@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowRight, PhoneCall, ShieldCheck } from "lucide-react";
 import { useLang } from "@/components/providers";
 import { PageHeader } from "@/components/ui";
-import { AiGuideCard } from "@/components/ai-guide-card";
 
 const SECTIONS = [
   {
@@ -36,26 +35,17 @@ const SECTIONS = [
     href: "/payment-guard",
   },
   {
-    titleEn: "4. Caller ID, dialer & IP checks",
-    titleHi: "4. कॉलर आईडी, डायलर और IP जाँच",
-    bodyEn:
-      "Check any unfamiliar number on Caller ID before calling back. Tap Call to open your device dialer. Inside Protection Suite, you can also check suspicious IP addresses, run *#21# call-forwarding checks, and flag remote-access apps like AnyDesk.",
-    bodyHi:
-      "वापस कॉल करने से पहले कॉलर आईडी पर अनजान नंबर जाँचें। कॉल बटन आपके फ़ोन डायलर को खोलता है। सुरक्षा सूट में संदिग्ध IP जाँच, *#21# कॉल फ़ॉरवर्डिंग जाँच और स्क्रीन शेयर अलर्ट उपलब्ध हैं।",
-    href: "/call-flags",
-  },
-  {
-    titleEn: "5. Ask FraudLens Voice Assistant",
-    titleHi: "5. Ask FraudLens वॉइस सहायक",
+    titleEn: "4. Ask FraudLens Voice Assistant",
+    titleHi: "4. Ask FraudLens वॉइस सहायक",
     bodyEn:
       "Open Ask FraudLens from the sidebar or bottom-left button. Tap the mic to speak in English (en-IN) or Hindi (hi-IN), or type your question. Use Mute or Stop anytime. It never asks for OTP, PIN, or passwords.",
     bodyHi:
       "साइडबार या नीचे बाएँ बटन से Ask FraudLens खोलें। माइक दबाकर हिंदी या अंग्रेज़ी में बोलें, या टाइप करें। कभी भी Mute या Stop दबा सकते हैं। यह कभी OTP, PIN या पासवर्ड नहीं माँगता।",
-    href: "/protection",
+    href: "/resources",
   },
   {
-    titleEn: "6. Emergency SOS & Evidence Dossier",
-    titleHi: "6. आपातकालीन SOS और सबूत PDF",
+    titleEn: "5. Emergency SOS & Evidence Dossier",
+    titleHi: "5. आपातकालीन SOS और सबूत PDF",
     bodyEn:
       "Press and hold the red SOS button on any screen to open the dialer with 1930. On Report & 1930, download a formatted evidence PDF dossier to attach when filing your official complaint at cybercrime.gov.in.",
     bodyHi:
@@ -72,16 +62,13 @@ export default function ManualPage() {
     <div className="mx-auto max-w-5xl space-y-8 px-6 py-10 lg:px-8">
       <PageHeader
         eyebrow={hi ? "यूज़र मैनुअल" : "User Manual"}
-        title={hi ? "FraudLens उपयोग गाइड" : "Interactive guide to FraudLens"}
+        title={hi ? "FraudLens उपयोग गाइड" : "How to use FraudLens"}
         subtitle={
           hi
-            ? "हमारे AI गाइड बॉट से पूछें या नीचे दिए गए कार्ड से किसी भी टूल को सीधे खोलें।"
-            : "Ask our AI Inspector Bot how to use any feature, or jump straight to a section below."
+            ? "नीचे दिए गए कार्ड से किसी भी टूल को सीधे खोलें और उसका उपयोग सीखें।"
+            : "A clean guide to every tool inside FraudLens with direct links to each page."
         }
       />
-
-      {/* Interactive AI Bot Inspector (no Print / Save PDF button) */}
-      <AiGuideCard compact />
 
       <div className="grid gap-4 sm:grid-cols-2">
         {SECTIONS.map((s) => (

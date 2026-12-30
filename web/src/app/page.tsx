@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { useAuth, useLang, useTheme } from "@/components/providers";
 import { API_BASE_URL } from "@/lib/api";
-import { AiGuideCard } from "@/components/ai-guide-card";
 
 const CrystalizedBall = dynamic(
   () => import("@/components/CrystalizedBall/CrystalizedBall"),
@@ -162,10 +161,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. AI VOICE GUIDE (talks through FraudLens features in English & Hindi) */}
-      <AiGuideCard />
-
-      {/* 3. REPORT & 1930 EMERGENCY */}
+      {/* 2. REPORT & 1930 EMERGENCY */}
       <section id="report-sos" className="mx-auto w-full max-w-6xl px-6 py-12 lg:px-8">
         <div className="fl-card grid gap-8 p-6 sm:p-8 lg:grid-cols-2 lg:items-center">
           <div className="space-y-4">

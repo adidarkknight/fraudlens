@@ -33,9 +33,10 @@ export function Footer() {
           </h3>
           <ul className="space-y-2 text-sm text-fg-muted">
             <li><Link className="fl-focus-ring rounded hover:text-fg" href="/scan">{t.nav.scan}</Link></li>
+            <li><Link className="fl-focus-ring rounded hover:text-fg" href="/payment-guard">Payment Guard</Link></li>
+            <li><Link className="fl-focus-ring rounded hover:text-fg" href="/resources">Resources</Link></li>
             <li><Link className="fl-focus-ring rounded hover:text-fg" href="/news">{t.nav.news}</Link></li>
             <li><Link className="fl-focus-ring rounded hover:text-fg" href="/history">{t.nav.history}</Link></li>
-            <li><Link className="fl-focus-ring rounded hover:text-fg" href="/call-flags">{t.nav.callFlags}</Link></li>
             <li><Link className="fl-focus-ring rounded hover:text-fg" href="/report">{t.nav.report}</Link></li>
           </ul>
         </div>
