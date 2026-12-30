@@ -28,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth, useLang, useTheme, useUi, type ThemeMode } from "@/components/providers";
+import { AccountMenu } from "@/components/account-menu";
 
 interface NavItem {
   href?: string;
@@ -40,7 +41,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const { t, lang, toggleLang } = useLang();
   const { mode, setMode } = useTheme();
-  const { user, profile, isAdmin, signOut } = useAuth();
+  const { user, profile, demoSession, isSignedIn, isAdmin, signOut } = useAuth();
   const { sidebarCollapsed, setSidebarCollapsed, chatOpen, setChatOpen } = useUi();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -89,17 +90,25 @@ export function Sidebar() {
   const displayName =
     profile?.display_name ||
     user?.displayName ||
+    demoSession?.display_name ||
     profile?.email_masked ||
     profile?.phone_masked ||
     user?.email?.split("@")[0] ||
+    demoSession?.phone ||
     (lang === "hi" ? "उपयोगकर्ता" : "Account");
 
-  const initials = displayName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "U";
+  const subText =
+    profile?.city ||
+    demoSession?.city ||
+    (demoSession && !user ? "Demo preview" : "");
+
+  const initials =
+    displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "U";
 
   const themeOrder: ThemeMode[] = ["light", "dark", "system"];
   const cycleTheme = () => {
@@ -252,7 +261,6 @@ export function Sidebar() {
 
       {/* Bottom Controls & Account */}
       <div className="shrink-0 space-y-2 border-t border-border p-3">
-        {/* Language & Theme */}
         <div className={`flex gap-1.5 ${isCollapsed ? "flex-col items-center" : "items-center"}`}>
           <button
             type="button"
@@ -281,8 +289,7 @@ export function Sidebar() {
           </button>
         </div>
 
-        {/* Account avatar + menu OR Sign in */}
-        {user ? (
+        {isSignedIn ? (
           <div className="relative" ref={accountRef}>
             <button
               type="button"
@@ -293,7 +300,7 @@ export function Sidebar() {
                 isCollapsed ? "justify-center" : ""
               }`}
             >
-              {user.photoURL ? (
+              {user?.photoURL ? (
                 <img
                   src={user.photoURL}
                   alt={displayName}
@@ -307,8 +314,8 @@ export function Sidebar() {
               {!isCollapsed ? (
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-fg">{displayName}</span>
-                  {profile?.city ? (
-                    <span className="block truncate text-[11px] text-fg-muted">{profile.city}</span>
+                  {subText ? (
+                    <span className="block truncate text-[11px] text-fg-muted">{subText}</span>
                   ) : null}
                 </span>
               ) : null}
@@ -380,7 +387,7 @@ export function Sidebar() {
         Skip to content
       </a>
 
-      {/* Mobile Top Bar */}
+      {/* Mobile Top Bar with top-right profile pfp / Sign in */}
       <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-bg/95 px-4 backdrop-blur lg:hidden">
         <div className="flex items-center gap-2.5">
           <button
@@ -419,6 +426,7 @@ export function Sidebar() {
           >
             <ThemeIcon className="h-4 w-4" />
           </button>
+          <AccountMenu compact />
         </div>
       </header>
 
