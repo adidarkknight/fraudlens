@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   ExternalLink,
+  FileText,
   Mail,
   MessageCircleQuestion,
   Newspaper,
@@ -15,10 +16,10 @@ import {
   SearchCheck,
   ShieldAlert,
   ShieldCheck,
-  FileText,
 } from "lucide-react";
-import { useLang, useTheme } from "@/components/providers";
+import { useAuth, useLang, useTheme } from "@/components/providers";
 import { API_BASE_URL } from "@/lib/api";
+import { AiGuideCard } from "@/components/ai-guide-card";
 
 const CrystalizedBall = dynamic(
   () => import("@/components/CrystalizedBall/CrystalizedBall"),
@@ -38,6 +39,7 @@ interface NewsItem {
 export default function HomePage() {
   const { t, lang } = useLang();
   const { resolved } = useTheme();
+  const { isSignedIn } = useAuth();
   const router = useRouter();
   const [inputText, setInputText] = useState("");
   const [isMobile, setIsMobile] = useState(false);
@@ -91,8 +93,11 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col overflow-x-hidden">
-      {/* 1. HERO with CrystalizedBall behind centred content */}
-      <section className="fl-hero-aura relative flex min-h-[min(900px,100vh)] w-full flex-col items-center justify-between overflow-hidden border-b border-border px-4 pb-8 pt-16 sm:px-6 lg:px-8">
+      {/* 1. CLEAN BALL LANDING HERO — no bottom card bar, no extra clutter around the orb */}
+      <section
+        className="fl-hero-aura relative flex min-h-[min(860px,calc(100vh-3.5rem))] w-full items-center justify-center overflow-hidden border-b border-border px-4 sm:px-6 lg:px-8"
+        style={{ contain: "layout paint" }}
+      >
         {/* Animated WebGL2 orb layer — unchanged component and exact props */}
         <div
           aria-hidden="true"
@@ -111,43 +116,30 @@ export default function HomePage() {
           />
         </div>
 
-        {/* Spacer to center hero content inside the orb */}
-        <div className="h-4 shrink-0" aria-hidden="true" />
-
-        {/* Centred hero content sized cleanly to stay inside the circular rim */}
-        <div className="relative z-10 mx-auto flex w-full max-w-[540px] flex-col items-center text-center">
-          <p className="mb-3 text-xs font-medium tracking-[0.14em] text-fg/85">
-            {t.hero.eyebrow}
-          </p>
-
+        <div className="relative z-10 mx-auto flex w-full max-w-[520px] flex-col items-center text-center">
           <h1 className="font-heading text-3xl font-bold leading-[1.08] tracking-tight text-fg sm:text-5xl">
             {t.hero.title}
           </h1>
 
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-fg-muted sm:text-[15px]">
-            {t.hero.subtitle}
-          </p>
-
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
-              href="/scan"
+              href={isSignedIn ? "/scan" : "/signin"}
               className="fl-focus-ring inline-flex h-11 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg transition-colors hover:bg-primary-hover"
             >
-              {t.hero.primaryCta}
+              {isSignedIn ? t.hero.primaryCta : t.nav.signIn}
             </Link>
             <a
               href="tel:1930"
               className="fl-focus-ring inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-[#140c13] shadow-sm transition-opacity hover:opacity-90"
             >
               <PhoneCall className="h-4 w-4 text-[#9c1f89]" aria-hidden="true" />
-              <span>{t.hero.secondaryCta}</span>
+              <span>1930</span>
             </a>
           </div>
 
-          {/* Paste Checker Input Bar */}
           <form
             onSubmit={handleCheckSubmit}
-            className="mt-5 flex w-full max-w-[500px] items-center gap-2 rounded-full border border-border-strong bg-surface/85 p-1.5 backdrop-blur-md"
+            className="mt-5 flex w-full max-w-[460px] items-center gap-2 rounded-full border border-border-strong bg-surface/85 p-1.5 backdrop-blur-md"
           >
             <label htmlFor="hero-scan-input" className="sr-only">
               {t.hero.placeholder}
@@ -167,73 +159,14 @@ export default function HomePage() {
               {t.hero.checkBtn}
             </button>
           </form>
-
-          <p className="mt-3 text-[11px] text-fg-muted">{t.hero.helperNote}</p>
-        </div>
-
-        {/* 4 Clean Quick Action Cards along the base of the hero */}
-        <div className="relative z-10 mt-10 grid w-full max-w-6xl grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {t.hero.quickCards.map((card) => (
-            <Link
-              key={card.title}
-              href={card.href}
-              className="fl-focus-ring rounded-xl border border-border bg-surface/80 px-5 py-4 text-left backdrop-blur-md transition-colors hover:border-border-strong hover:bg-surface"
-            >
-              <p className="font-heading text-sm font-semibold text-fg">{card.title}</p>
-              <p className="mt-0.5 text-xs text-fg-muted">{card.desc}</p>
-            </Link>
-          ))}
         </div>
       </section>
 
-      {/* 2. FEATURE OVERVIEW */}
-      <section id="features" className="mx-auto w-full max-w-6xl px-6 py-16 lg:px-8">
-        <div className="mb-10 max-w-2xl space-y-2">
-          <h2 className="font-heading text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-            {t.features.heading}
-          </h2>
-          <p className="text-sm text-fg-muted sm:text-base">{t.features.subheading}</p>
-        </div>
+      {/* 2. AI VOICE GUIDE (talks through FraudLens features in English & Hindi) */}
+      <AiGuideCard />
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {t.features.items.map((item, idx) => (
-            <article key={item.title} className="fl-card flex flex-col gap-3 p-6">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-tint">
-                {featureIcons[idx]}
-              </span>
-              <h3 className="font-heading text-base font-semibold text-fg">{item.title}</h3>
-              <p className="text-sm leading-relaxed text-fg-muted">{item.desc}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* 3. HOW IT WORKS */}
-      <section id="how-it-works" className="border-y border-border bg-surface/50">
-        <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8">
-          <div className="mb-10 max-w-2xl space-y-2">
-            <h2 className="font-heading text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-              {t.howItWorks.heading}
-            </h2>
-            <p className="text-sm text-fg-muted sm:text-base">{t.howItWorks.subheading}</p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {t.howItWorks.steps.map((s) => (
-              <div key={s.step} className="fl-card space-y-2 p-6">
-                <span className="text-xs font-semibold tracking-widest text-primary">
-                  {s.step}
-                </span>
-                <h3 className="font-heading text-base font-semibold text-fg">{s.title}</h3>
-                <p className="text-sm leading-relaxed text-fg-muted">{s.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 4. REPORT AND SOS */}
-      <section id="report-sos" className="mx-auto w-full max-w-6xl px-6 py-16 lg:px-8">
+      {/* 3. REPORT & 1930 EMERGENCY */}
+      <section id="report-sos" className="mx-auto w-full max-w-6xl px-6 py-12 lg:px-8">
         <div className="fl-card grid gap-8 p-6 sm:p-8 lg:grid-cols-2 lg:items-center">
           <div className="space-y-4">
             <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-red-500">
@@ -291,7 +224,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. NEWS PORTAL — LAST SECTION BEFORE FOOTER */}
+      {/* 4. INDIA CYBER FRAUD NEWS */}
       <section id="news-portal" className="border-t border-border bg-surface/40">
         <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8">
           <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -357,6 +290,30 @@ export default function HomePage() {
             </div>
           )}
           <p className="mt-6 text-xs text-fg-muted">{t.news.neverInventNote}</p>
+        </div>
+      </section>
+
+      {/* 5. "Clear protection against everyday scams" MOVED TO THE VERY BOTTOM ABOVE FOOTER */}
+      <section id="features" className="border-t border-border">
+        <div className="mx-auto w-full max-w-6xl px-6 py-16 lg:px-8">
+          <div className="mb-10 max-w-2xl space-y-2">
+            <h2 className="font-heading text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+              {t.features.heading}
+            </h2>
+            <p className="text-sm text-fg-muted sm:text-base">{t.features.subheading}</p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {t.features.items.map((item, idx) => (
+              <article key={item.title} className="fl-card flex flex-col gap-3 p-6">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-tint">
+                  {featureIcons[idx]}
+                </span>
+                <h3 className="font-heading text-base font-semibold text-fg">{item.title}</h3>
+                <p className="text-sm leading-relaxed text-fg-muted">{item.desc}</p>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
     </div>

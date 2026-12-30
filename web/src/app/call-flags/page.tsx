@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { PhoneCall, Search, ShieldAlert } from "lucide-react";
+import { MapPin, PhoneCall, Search, ShieldAlert, UserCheck } from "lucide-react";
 import { useLang } from "@/components/providers";
 import { API_BASE_URL, type RiskLevel } from "@/lib/api";
 import { PageHeader, SeverityBadge } from "@/components/ui";
@@ -66,18 +66,18 @@ export default function CallFlagsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-6 py-12 lg:px-8">
+    <div className="mx-auto max-w-5xl space-y-6 px-6 py-10 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "नंबर सुरक्षा" : "Number Lookup"}
-        title={hi ? "स्कैम कॉल फ़्लैग" : "Call Flags"}
+        eyebrow={hi ? "कॉलर आईडी और डायलर" : "Caller ID & Safe Dialer"}
+        title={hi ? "कॉल से पहले पहचान जांचें" : "Check identity & place a call"}
         subtitle={
           hi
-            ? "वापस कॉल करने से पहले अनजान नंबर की जाँच करें। हम केवल रिपोर्ट किए गए क्षेत्र दिखाते हैं, कॉलर की लाइव लोकेशन नहीं।"
-            : "Check unfamiliar phone numbers before calling back. We only show reported regions, never a caller's live location."
+            ? "किसी भी नंबर की रिपोर्ट और स्पैम संकेत देखें, फिर सुरक्षित होने पर सीधे डायलर से कॉल करें। हम लाइव लोकेशन या कॉल ऑडियो रिकॉर्ड नहीं करते।"
+            : "Verify any phone number against reported scam patterns, then open your dialer directly. We only show reported regions — never live caller location."
         }
       />
 
-      {/* Number Lookup */}
+      {/* Caller Lookup + Call Dialer Card */}
       <form onSubmit={handleLookup} className="fl-card space-y-4 p-6">
         <label htmlFor="call-lookup-input" className="text-sm font-medium text-fg">
           {hi ? "फ़ोन नंबर दर्ज करें" : "Enter a phone number"}
@@ -89,37 +89,84 @@ export default function CallFlagsPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="+91 98XXXXXXXX"
-            className="fl-focus-ring h-11 flex-1 rounded-lg border border-border bg-bg px-4 text-sm text-fg placeholder:text-fg-muted"
+            className="fl-focus-ring h-12 flex-1 rounded-lg border border-border bg-bg px-4 text-sm text-fg placeholder:text-fg-muted"
           />
           <button
             type="submit"
             disabled={busy || !query.trim()}
-            className="fl-focus-ring inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+            className="fl-focus-ring inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
-            <span>{busy ? (hi ? "जाँच जारी…" : "Checking…") : hi ? "जाँचें" : "Check"}</span>
+            <span>{busy ? (hi ? "जाँच जारी…" : "Checking…") : hi ? "पहचान जांचें" : "Check identity"}</span>
           </button>
+          {query.trim() ? (
+            <a
+              href={`tel:${encodeURIComponent(query.trim())}`}
+              className="fl-focus-ring inline-flex h-12 items-center justify-center gap-2 rounded-full border border-border-strong bg-surface px-5 text-sm font-semibold text-fg hover:bg-surface-elevated"
+            >
+              <PhoneCall className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>{hi ? "कॉल करें" : "Call"}</span>
+            </a>
+          ) : null}
         </div>
         {error ? <p className="text-xs text-red-400">{error}</p> : null}
 
         {lookup ? (
-          <div className="space-y-3 rounded-xl border border-border-strong bg-bg p-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <SeverityBadge level={lookup.risk_level} />
-              <span className="text-sm font-semibold text-fg">{lookup.risk_score}/100</span>
-              {lookup.is_demo ? (
-                <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-500">
-                  DEMO
+          <div className="space-y-4 rounded-xl border border-border-strong bg-bg p-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-tint text-primary">
+                  <UserCheck className="h-6 w-6" aria-hidden="true" />
                 </span>
-              ) : null}
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-mono text-base font-bold text-fg">{lookup.number_e164}</p>
+                    {lookup.is_demo ? (
+                      <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-500">
+                        DEMO
+                      </span>
+                    ) : null}
+                  </div>
+                  {lookup.region_reported ? (
+                    <p className="mt-0.5 flex items-center gap-1 text-xs text-fg-muted">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{lookup.region_reported}</span>
+                    </p>
+                  ) : (
+                    <p className="text-xs text-fg-muted">
+                      {hi ? "कोई क्षेत्र रिपोर्ट उपलब्ध नहीं" : "No reported region on file"}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <SeverityBadge level={lookup.risk_level} />
+                <a
+                  href={`tel:${encodeURIComponent(lookup.number_e164)}`}
+                  className={`fl-focus-ring inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold ${
+                    lookup.risk_level === "high"
+                      ? "border border-red-500/50 text-red-400 hover:bg-red-500/10"
+                      : "bg-primary text-primary-fg hover:bg-primary-hover"
+                  }`}
+                >
+                  <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{lookup.risk_level === "high" ? (hi ? "सावधानी से कॉल करें" : "Call anyway") : hi ? "कॉल करें" : "Call"}</span>
+                </a>
+              </div>
             </div>
-            <p className="font-mono text-sm font-semibold text-fg">{lookup.number_e164}</p>
-            {lookup.region_reported ? (
-              <p className="text-xs text-fg-muted">
-                {hi ? "रिपोर्ट क्षेत्र:" : "Reported region:"} {lookup.region_reported}
-              </p>
+
+            {lookup.tags.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {lookup.tags.map((tag) => (
+                  <span key={tag} className="rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] text-fg-muted">
+                    {tag.replaceAll("_", " ")}
+                  </span>
+                ))}
+              </div>
             ) : null}
-            <ul className="space-y-1 text-xs text-fg-muted">
+
+            <ul className="space-y-1.5 text-xs text-fg-muted">
               {(hi ? lookup.reasons_hi : lookup.reasons_en).map((r) => (
                 <li key={r} className="flex gap-2">
                   <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
@@ -129,8 +176,8 @@ export default function CallFlagsPage() {
             </ul>
             <p className="text-[11px] text-fg-muted">
               {hi
-                ? "कोई भी जाँच सुरक्षा की पूरी गारंटी नहीं दे सकती। हम कॉल ऑडियो रिकॉर्ड नहीं करते।"
-                : "No check can guarantee safety. FraudLens never records call audio."}
+                ? "कोई भी जाँच सुरक्षा की पूरी गारंटी नहीं दे सकती। वेब ब्राउज़र आपके फ़ोन का मूल डायलर खोलकर कॉल लगाता है।"
+                : "No check can guarantee safety. Calling opens your device dialer directly; browsers cannot hijack carrier calls."}
             </p>
           </div>
         ) : null}
@@ -142,7 +189,7 @@ export default function CallFlagsPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 font-heading text-base font-semibold text-fg">
               <PhoneCall className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>{hi ? "फ़्लैग किए गए नंबर" : "Reported Numbers"}</span>
+              <span>{hi ? "रिपोर्ट किए गए नंबर" : "Reported Numbers"}</span>
             </h2>
             {cache.flagged_prefixes.length > 0 ? (
               <span className="text-xs text-fg-muted">

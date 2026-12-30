@@ -243,10 +243,10 @@ export function AskFraudLens() {
     void submitQuestion(input, false);
   };
 
-  const offsetClass = sidebarCollapsed ? "lg:left-[88px]" : "lg:left-[264px]";
+  const offsetClass = sidebarCollapsed ? "lg:left-[80px]" : "lg:left-[248px]";
 
   return (
-    <div className={`fixed bottom-5 left-4 z-40 transition-[left] duration-200 ${offsetClass}`}>
+    <div className={`fixed bottom-5 left-4 z-40 ${offsetClass}`}>
       {chatOpen ? (
         <section
           aria-label="Ask FraudLens"

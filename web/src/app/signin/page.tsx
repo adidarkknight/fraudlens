@@ -7,11 +7,23 @@ import {
   signInWithPhoneNumber,
   type ConfirmationResult,
 } from "firebase/auth";
-import { ArrowRight, CheckCircle2, Mail, ShieldCheck, User } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Mail,
+  Phone,
+  RefreshCw,
+  ShieldCheck,
+  User,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { formatAuthError, useAuth, useLang } from "@/components/providers";
 import { updatePreferences } from "@/lib/api";
 import { getFirebaseAuth } from "@/lib/firebase";
 import { PageHeader } from "@/components/ui";
+
+type AuthTab = "mobile" | "gmail" | "social" | "create";
 
 function normalizeIndianPhone(raw: string): string | null {
   const digits = raw.replace(/[^\d+]/g, "");
@@ -41,9 +53,10 @@ function SignInInner() {
     loading,
   } = useAuth();
 
-  // First screen fields: Name + (Phone OR Gmail)
+  const [tab, setTab] = useState<AuthTab>("mobile");
   const [nameInput, setNameInput] = useState("");
   const [contactInput, setContactInput] = useState("");
+  const [createCity, setCreateCity] = useState("");
   const [pendingPhone, setPendingPhone] = useState<string | null>(null);
   const [otp, setOtp] = useState("");
   const [confirmObj, setConfirmObj] = useState<ConfirmationResult | null>(null);
@@ -52,7 +65,7 @@ function SignInInner() {
   const [is127, setIs127] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // Onboarding / Profile fields
+  // Profile editor fields
   const [displayName, setDisplayName] = useState("");
   const [city, setCity] = useState("");
   const [prefLang, setPrefLang] = useState<"en" | "hi">(lang);
@@ -93,67 +106,30 @@ function SignInInner() {
       loginHint,
       preferredName: nameInput.trim() || undefined,
     });
-    if (err) {
-      setAuthMsg(err);
-    } else if (nameInput.trim()) {
-      setDisplayName(nameInput.trim());
-    }
+    if (err) setAuthMsg(err);
+    else if (nameInput.trim()) setDisplayName(nameInput.trim());
     setBusy(false);
   };
 
-  const handleContinue = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthMsg(null);
-    const contact = contactInput.trim();
-    const enteredName = nameInput.trim();
-
-    if (!enteredName) {
-      setAuthMsg(hi ? "कृपया अपना नाम दर्ज करें।" : "Please enter your name.");
-      return;
-    }
-
-    if (!contact) {
-      setAuthMsg(
-        hi
-          ? "कृपया अपना मोबाइल नंबर या Gmail पता दर्ज करें।"
-          : "Please enter your mobile number or Gmail address."
-      );
-      return;
-    }
-
-    // If user typed an email / Gmail address, launch official Google sign-in with login_hint
-    if (contact.includes("@")) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
-        setAuthMsg(
-          hi ? "कृपया सही Gmail / ईमेल पता दर्ज करें।" : "Please enter a valid email address."
-        );
-        return;
-      }
-      await handleGoogleSignIn(contact);
-      return;
-    }
-
-    // Otherwise treat as mobile number
-    const e164 = normalizeIndianPhone(contact);
+  const startPhoneOtp = async (phoneRaw: string) => {
+    const e164 = normalizeIndianPhone(phoneRaw);
     if (!e164) {
       setAuthMsg(
         hi
-          ? "कृपया 10 अंकों का मोबाइल नंबर या देश कोड के साथ नंबर दर्ज करें।"
-          : "Please enter a valid 10-digit mobile number (e.g. 9876543210 or +919876543210)."
+          ? "कृपया 10 अंकों का मोबाइल नंबर दर्ज करें (जैसे 9876543210)।"
+          : "Please enter a valid 10-digit mobile number (e.g. 9876543210)."
       );
       return;
     }
-
     setPendingPhone(e164);
 
-    // Try real Firebase Phone OTP if available and not on 127.0.0.1
     const auth = getFirebaseAuth();
     if (!auth || !recaptchaContainerRef.current || window.location.hostname === "127.0.0.1") {
       setDemoOtpStep(true);
       setAuthMsg(
         hi
-          ? "SMS OTP अभी इस पते पर सक्रिय नहीं है। आगे बढ़ने के लिए डेमो OTP 123456 दर्ज करें।"
-          : "SMS OTP isn't active on this address yet. Enter demo OTP 123456 to continue in preview mode."
+          ? "SMS OTP अभी सक्रिय नहीं है। डेमो OTP 123456 दर्ज करके प्रीव्यू प्रोफ़ाइल से साइन इन करें।"
+          : "SMS OTP isn't active here yet. Enter demo OTP 123456 to continue with a preview profile."
       );
       return;
     }
@@ -170,7 +146,6 @@ function SignInInner() {
       setDemoOtpStep(false);
       setAuthMsg(hi ? `${e164} पर OTP भेजा गया।` : `OTP sent to ${e164}.`);
     } catch (err) {
-      // Fall back honestly to Demo OTP preview if SMS isn't enabled on Firebase
       const code =
         typeof err === "object" && err !== null && "code" in err
           ? String((err as { code?: unknown }).code ?? "")
@@ -196,6 +171,25 @@ function SignInInner() {
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthMsg(null);
+    const contact = contactInput.trim();
+    if (!nameInput.trim() && (tab === "mobile" || tab === "create")) {
+      setAuthMsg(hi ? "कृपया अपना नाम दर्ज करें।" : "Please enter your name.");
+      return;
+    }
+    if (contact.includes("@")) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
+        setAuthMsg(hi ? "कृपया सही Gmail / ईमेल पता दर्ज करें।" : "Enter a valid Gmail address.");
+        return;
+      }
+      await handleGoogleSignIn(contact);
+      return;
+    }
+    await startPhoneOtp(contact);
+  };
+
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthMsg(null);
@@ -206,17 +200,16 @@ function SignInInner() {
           display_name: nameInput.trim() || (hi ? "उपयोगकर्ता" : "User"),
           phone: pendingPhone,
           email: null,
-          city: null,
+          city: createCity.trim() || null,
           lang,
           isDemo: true,
         });
         setDisplayName(nameInput.trim() || (hi ? "उपयोगकर्ता" : "User"));
+        if (createCity.trim()) setCity(createCity.trim());
         setDemoOtpStep(false);
         setOtp("");
       } else {
-        setAuthMsg(
-          hi ? "गलत डेमो OTP। कृपया 123456 दर्ज करें।" : "Invalid demo OTP. Enter 123456."
-        );
+        setAuthMsg(hi ? "गलत डेमो OTP। 123456 दर्ज करें।" : "Invalid demo OTP. Enter 123456.");
       }
       return;
     }
@@ -226,8 +219,14 @@ function SignInInner() {
     try {
       const cred = await confirmObj.confirm(otp.trim());
       const token = await cred.user.getIdToken();
-      if (nameInput.trim()) {
-        await updatePreferences({ display_name: nameInput.trim() }, token).catch(() => null);
+      if (nameInput.trim() || createCity.trim()) {
+        await updatePreferences(
+          {
+            display_name: nameInput.trim() || undefined,
+            city: createCity.trim() || undefined,
+          },
+          token
+        ).catch(() => null);
       }
       await refreshProfile();
       setConfirmObj(null);
@@ -244,7 +243,6 @@ function SignInInner() {
     setSavedMsg(null);
     setLang(prefLang);
 
-    // Local Demo OTP preview profile update
     if (!user && demoSession) {
       setDemoSession({
         ...demoSession,
@@ -253,9 +251,7 @@ function SignInInner() {
         lang: prefLang,
       });
       setSavedMsg(hi ? "प्रोफ़ाइल सहेजी गई (डेमो प्रीव्यू)।" : "Profile saved (demo preview).");
-      if (!editMode) {
-        setTimeout(() => router.push("/"), 600);
-      }
+      if (!editMode) setTimeout(() => router.push("/"), 600);
       return;
     }
 
@@ -274,9 +270,7 @@ function SignInInner() {
       );
       await refreshProfile();
       setSavedMsg(hi ? "प्रोफ़ाइल सहेज ली गई।" : "Profile saved.");
-      if (!editMode) {
-        setTimeout(() => router.push("/"), 600);
-      }
+      if (!editMode) setTimeout(() => router.push("/"), 600);
     } catch {
       setSavedMsg(hi ? "प्रोफ़ाइल सहेजी नहीं जा सकी।" : "Could not save profile right now.");
     } finally {
@@ -287,19 +281,26 @@ function SignInInner() {
   const inOtpStep = Boolean(confirmObj || demoOtpStep);
   const showProfileForm = isSignedIn && !inOtpStep;
 
+  const tabs: { id: AuthTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: "mobile", label: hi ? "मोबाइल OTP" : "Mobile OTP", icon: Phone },
+    { id: "gmail", label: hi ? "Gmail / Google" : "Gmail / Google", icon: Mail },
+    { id: "social", label: hi ? "सोशल प्रोफ़ाइल" : "Social", icon: Users },
+    { id: "create", label: hi ? "नया खाता" : "Create account", icon: UserPlus },
+  ];
+
   if (loading) {
     return (
-      <div className="mx-auto max-w-md px-6 py-16 text-sm text-fg-muted">
+      <div className="mx-auto max-w-lg px-6 py-16 text-sm text-fg-muted">
         {hi ? "लोड हो रहा है…" : "Loading…"}
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 px-6 py-12 lg:px-8">
+    <div className="mx-auto max-w-xl space-y-6 px-6 py-10 lg:px-8">
       <PageHeader
         eyebrow={
-          showProfileForm ? (hi ? "आपकी प्रोफ़ाइल" : "Your Profile") : hi ? "साइन इन" : "Sign In"
+          showProfileForm ? (hi ? "आपकी प्रोफ़ाइल" : "Your Profile") : hi ? "खाता पहुँच" : "Account"
         }
         title={
           showProfileForm
@@ -315,21 +316,17 @@ function SignInInner() {
               ? "OTP सत्यापित करें"
               : "Verify OTP"
             : hi
-            ? "FraudLens में साइन इन करें"
-            : "Sign in to FraudLens"
+            ? "FraudLens में साइन इन या नया खाता बनाएँ"
+            : "Sign in or create your account"
         }
         subtitle={
           showProfileForm
             ? hi
-              ? "आपका नाम, पसंदीदा भाषा और शहर।"
-              : "Your name, preferred language, and city."
-            : inOtpStep
-            ? hi
-              ? `${pendingPhone ?? ""} के लिए OTP दर्ज करें।`
-              : `Enter the 6-digit code for ${pendingPhone ?? "your number"}.`
+              ? "नाम, भाषा, शहर सहेजें या दूसरा Google खाता चुनें।"
+              : "Update your name, language, city, or switch Google accounts."
             : hi
-            ? "अपना नाम और मोबाइल नंबर या Gmail दर्ज करें, या सीधे Gmail से साइन इन करें।"
-            : "Enter your name and mobile number or Gmail address, or continue directly with Gmail."
+            ? "मोबाइल नंबर, Gmail, Google या सोशल प्रोफ़ाइल में से चुनें। हम कभी Gmail पासवर्ड नहीं माँगते।"
+            : "Choose Mobile OTP, Gmail/Google, or Social sign-in. We never ask for your Gmail password."
         }
       />
 
@@ -337,11 +334,11 @@ function SignInInner() {
         <div className="fl-card flex flex-wrap items-center justify-between gap-3 border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-300">
           <span>
             {hi
-              ? "Google साइन इन के लिए कृपया localhost:3000 का उपयोग करें।"
+              ? "Google साइन इन के लिए कृपया localhost:3000 खोलें।"
               : "For Google sign-in, open this app on localhost:3000 instead of 127.0.0.1."}
           </span>
           <a
-            href={`http://localhost:3000${searchParams.toString() ? `/signin?${searchParams.toString()}` : "/signin"}`}
+            href={`http://localhost:3000/signin${searchParams.toString() ? `?${searchParams.toString()}` : ""}`}
             className="fl-focus-ring inline-flex h-8 shrink-0 items-center rounded-full bg-amber-500 px-3 font-semibold text-black hover:bg-amber-400"
           >
             {hi ? "localhost खोलें" : "Switch to localhost"}
@@ -350,77 +347,191 @@ function SignInInner() {
       ) : null}
 
       {!showProfileForm ? (
-        <section className="fl-card space-y-5 p-6">
+        <section className="fl-card overflow-hidden">
           {!inOtpStep ? (
             <>
-              <form onSubmit={handleContinue} className="space-y-4">
-                <label className="block space-y-1.5 text-xs font-medium text-fg">
-                  <span>{hi ? "आपका नाम" : "Full name"}</span>
-                  <input
-                    type="text"
-                    value={nameInput}
-                    onChange={(e) => setNameInput(e.target.value)}
-                    placeholder={hi ? "उदा. आरव वर्मा" : "e.g. Aarav Verma"}
-                    required
-                    className="fl-focus-ring h-11 w-full rounded-lg border border-border bg-bg px-3.5 text-sm text-fg placeholder:text-fg-muted"
-                  />
-                </label>
-
-                <label className="block space-y-1.5 text-xs font-medium text-fg">
-                  <span>{hi ? "मोबाइल नंबर या Gmail पता" : "Mobile number or Gmail address"}</span>
-                  <input
-                    type="text"
-                    value={contactInput}
-                    onChange={(e) => setContactInput(e.target.value)}
-                    placeholder={hi ? "9876543210 या you@gmail.com" : "9876543210 or you@gmail.com"}
-                    required
-                    className="fl-focus-ring h-11 w-full rounded-lg border border-border bg-bg px-3.5 text-sm text-fg placeholder:text-fg-muted"
-                  />
-                </label>
-
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="fl-focus-ring flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
-                >
-                  <span>{busy ? (hi ? "जारी है…" : "Please wait…") : hi ? "आगे बढ़ें" : "Continue"}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </form>
-
-              <div className="flex items-center gap-3">
-                <div className="h-px flex-1 bg-border" />
-                <span className="text-xs text-fg-muted">{hi ? "या" : "or"}</span>
-                <div className="h-px flex-1 bg-border" />
+              {/* Clean Quick Heal-inspired Tabs */}
+              <div className="grid grid-cols-2 border-b border-border bg-surface-elevated sm:grid-cols-4">
+                {tabs.map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setTab(item.id);
+                        setAuthMsg(null);
+                      }}
+                      className={`fl-focus-ring flex h-12 items-center justify-center gap-1.5 border-b-2 px-2 text-xs font-medium transition-colors ${
+                        active
+                          ? "border-primary bg-surface text-primary"
+                          : "border-transparent text-fg-muted hover:text-fg"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleGoogleSignIn()}
-                className="fl-focus-ring flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-border-strong bg-bg px-6 text-sm font-semibold text-fg transition-colors hover:bg-surface-elevated disabled:opacity-50"
-              >
-                <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>{hi ? "Gmail से साइन इन करें" : "Sign in with Gmail"}</span>
-              </button>
+              <div className="space-y-5 p-6">
+                {(tab === "mobile" || tab === "create") && (
+                  <form onSubmit={handleSubmit} className="space-y-4">
+                    <label className="block space-y-1.5 text-xs font-medium text-fg">
+                      <span>{hi ? "पूरा नाम" : "Full name"}</span>
+                      <input
+                        type="text"
+                        value={nameInput}
+                        onChange={(e) => setNameInput(e.target.value)}
+                        placeholder={hi ? "उदा. आरव वर्मा" : "e.g. Aarav Verma"}
+                        required
+                        className="fl-focus-ring h-11 w-full rounded-lg border border-border bg-bg px-3.5 text-sm text-fg"
+                      />
+                    </label>
 
-              <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-fg-muted">
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                <span>
-                  {hi
-                    ? "हम कभी भी आपका Gmail पासवर्ड नहीं माँगते।"
-                    : "Official Google sign-in — we never ask for your Gmail password."}
-                </span>
-              </p>
+                    <label className="block space-y-1.5 text-xs font-medium text-fg">
+                      <span>
+                        {tab === "create"
+                          ? hi
+                            ? "मोबाइल नंबर या Gmail पता"
+                            : "Mobile number or Gmail address"
+                          : hi
+                          ? "मोबाइल नंबर"
+                          : "Mobile number"}
+                      </span>
+                      <input
+                        type="text"
+                        value={contactInput}
+                        onChange={(e) => setContactInput(e.target.value)}
+                        placeholder={
+                          tab === "create"
+                            ? "9876543210 or you@gmail.com"
+                            : "9876543210 or +919876543210"
+                        }
+                        required
+                        className="fl-focus-ring h-11 w-full rounded-lg border border-border bg-bg px-3.5 text-sm text-fg"
+                      />
+                    </label>
+
+                    {tab === "create" ? (
+                      <label className="block space-y-1.5 text-xs font-medium text-fg">
+                        <span>{hi ? "शहर (वैकल्पिक)" : "City (optional)"}</span>
+                        <input
+                          type="text"
+                          value={createCity}
+                          onChange={(e) => setCreateCity(e.target.value)}
+                          placeholder={hi ? "मुंबई, दिल्ली, बेंगलुरु…" : "Mumbai, Delhi, Bengaluru…"}
+                          className="fl-focus-ring h-11 w-full rounded-lg border border-border bg-bg px-3.5 text-sm text-fg"
+                        />
+                      </label>
+                    ) : null}
+
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="fl-focus-ring flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+                    >
+                      <span>
+                        {tab === "create"
+                          ? hi
+                            ? "खाता बनाएँ"
+                            : "Create account"
+                          : hi
+                          ? "OTP भेजें"
+                          : "Request OTP"}
+                      </span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </form>
+                )}
+
+                {tab === "gmail" && (
+                  <div className="space-y-4">
+                    <label className="block space-y-1.5 text-xs font-medium text-fg">
+                      <span>{hi ? "Gmail पता (वैकल्पिक)" : "Gmail address (optional hint)"}</span>
+                      <input
+                        type="email"
+                        value={contactInput}
+                        onChange={(e) => setContactInput(e.target.value)}
+                        placeholder="you@gmail.com"
+                        className="fl-focus-ring h-11 w-full rounded-lg border border-border bg-bg px-3.5 text-sm text-fg"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleGoogleSignIn(contactInput.trim() || undefined)}
+                      className="fl-focus-ring flex h-11 w-full items-center justify-center gap-2.5 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+                    >
+                      <Mail className="h-4 w-4" aria-hidden="true" />
+                      <span>{hi ? "Google / Gmail से जारी रखें" : "Continue with Google / Gmail"}</span>
+                    </button>
+                    <p className="text-center text-xs text-fg-muted">
+                      {hi
+                        ? "Google खाता चुनें या बदलें — पासवर्ड कभी नहीं माँगा जाता।"
+                        : "Pick or switch any Google account safely via the official popup."}
+                    </p>
+                  </div>
+                )}
+
+                {tab === "social" && (
+                  <div className="space-y-3">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleGoogleSignIn()}
+                      className="fl-focus-ring flex h-11 w-full items-center justify-center gap-2.5 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+                    >
+                      <Mail className="h-4 w-4" aria-hidden="true" />
+                      <span>{hi ? "Google प्रोफ़ाइल से साइन इन" : "Continue with Google"}</span>
+                    </button>
+                    <div className="rounded-lg border border-border bg-bg p-3 text-xs text-fg-muted">
+                      {hi
+                        ? "Apple / GitHub सोशल साइन इन अभी इस प्रोजेक्ट पर सक्षम नहीं हैं। कृपया अभी Google या मोबाइल OTP का उपयोग करें।"
+                        : "Apple / GitHub social providers are not enabled on this project yet. Use Google or Mobile OTP today."}
+                    </div>
+                  </div>
+                )}
+
+                {tab !== "gmail" && tab !== "social" ? (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <div className="h-px flex-1 bg-border" />
+                      <span className="text-xs text-fg-muted">{hi ? "या" : "or"}</span>
+                      <div className="h-px flex-1 bg-border" />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleGoogleSignIn()}
+                      className="fl-focus-ring flex h-11 w-full items-center justify-center gap-2 rounded-full border border-border-strong bg-bg px-6 text-sm font-semibold text-fg hover:bg-surface-elevated disabled:opacity-50"
+                    >
+                      <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
+                      <span>{hi ? "Gmail से साइन इन करें" : "Sign in with Gmail"}</span>
+                    </button>
+                  </>
+                ) : null}
+
+                <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-fg-muted">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  <span>
+                    {hi
+                      ? "हम कभी भी आपका Gmail पासवर्ड नहीं माँगते।"
+                      : "Official Google sign-in — we never ask for your Gmail password."}
+                  </span>
+                </p>
+              </div>
             </>
           ) : (
-            <form onSubmit={handleVerifyOtp} className="space-y-4">
+            <form onSubmit={handleVerifyOtp} className="space-y-4 p-6">
               {demoOtpStep ? (
                 <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-300">
                   <strong>{hi ? "डेमो OTP मोड:" : "Demo OTP mode:"}</strong>{" "}
                   {hi
-                    ? "SMS सेवा अभी चालू नहीं है। प्रोफ़ाइल प्रीव्यू के साथ साइन इन करने के लिए 123456 दर्ज करें।"
-                    : "SMS delivery isn't enabled yet. Enter 123456 to sign in with a local preview profile."}
+                    ? "SMS अभी चालू नहीं है। प्रोफ़ाइल प्रीव्यू के लिए 123456 दर्ज करें।"
+                    : "SMS isn't enabled yet. Enter 123456 to continue with a preview profile."}
                 </div>
               ) : null}
 
@@ -454,56 +565,58 @@ function SignInInner() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="fl-focus-ring flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+                  className="fl-focus-ring flex h-11 flex-1 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
                 >
-                  <span>{hi ? "सत्यापित करें" : "Verify & sign in"}</span>
+                  {hi ? "सत्यापित करें" : "Verify & sign in"}
                 </button>
               </div>
             </form>
           )}
 
           <div ref={recaptchaContainerRef} />
-
-          {authMsg ? <p className="text-xs leading-relaxed text-primary">{authMsg}</p> : null}
+          {authMsg ? <p className="px-6 pb-5 text-xs leading-relaxed text-primary">{authMsg}</p> : null}
         </section>
       ) : (
         <form onSubmit={handleSaveProfile} className="fl-card space-y-5 p-6">
-          <div className="flex items-center gap-3 border-b border-border pb-4">
-            {user?.photoURL ? (
-              <img
-                src={user.photoURL}
-                alt={displayName || "Profile"}
-                className="h-11 w-11 rounded-full object-cover"
-              />
-            ) : (
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-tint text-primary">
-                <User className="h-5 w-5" aria-hidden="true" />
-              </span>
-            )}
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="truncate text-sm font-semibold text-fg">
-                  {profile?.display_name || user?.displayName || demoSession?.display_name || "Account"}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+            <div className="flex items-center gap-3">
+              {user?.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt={displayName || "Profile"}
+                  className="h-11 w-11 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-tint text-primary">
+                  <User className="h-5 w-5" aria-hidden="true" />
+                </span>
+              )}
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="truncate text-sm font-semibold text-fg">
+                    {profile?.display_name || user?.displayName || demoSession?.display_name || "Account"}
+                  </p>
+                  {demoSession && !user ? (
+                    <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-500">
+                      DEMO
+                    </span>
+                  ) : null}
+                </div>
+                <p className="truncate text-xs text-fg-muted">
+                  {profile?.email_masked || user?.email || demoSession?.phone || ""}
                 </p>
-                {demoSession && !user ? (
-                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-500">
-                    DEMO
-                  </span>
-                ) : null}
               </div>
-              <p className="truncate text-xs text-fg-muted">
-                {profile?.email_masked || user?.email || demoSession?.phone || ""}
-              </p>
             </div>
-          </div>
 
-          {demoSession && !user ? (
-            <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300">
-              {hi
-                ? "आप डेमो OTP प्रीव्यू में लॉग इन हैं। सर्वर इतिहास और अन्य सुविधाओं के लिए Gmail से साइन इन करें।"
-                : "You are signed in with a local demo OTP preview. Use Sign in with Gmail to sync saved history across devices."}
-            </p>
-          ) : null}
+            <button
+              type="button"
+              onClick={() => void handleGoogleSignIn()}
+              className="fl-focus-ring inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-bg px-3.5 text-xs font-medium text-fg hover:border-border-strong"
+            >
+              <RefreshCw className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <span>{hi ? "Google खाता बदलें" : "Switch Google"}</span>
+            </button>
+          </div>
 
           <label className="block space-y-1.5 text-xs font-medium text-fg">
             <span>{hi ? "आपका नाम" : "Full name"}</span>
@@ -560,7 +673,7 @@ export default function SignInPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-lg px-6 py-16 text-sm text-fg-muted">Loading…</div>
+        <div className="mx-auto max-w-xl px-6 py-16 text-sm text-fg-muted">Loading…</div>
       }
     >
       <SignInInner />

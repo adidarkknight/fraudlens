@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import admin, alerts, assistant, calls, consents, gmail, health, me, news, reports, scans
+from app.api.v1 import admin, alerts, assistant, calls, consents, gmail, health, me, network, news, reports, scans
 from app.core.config import get_settings
 from app.core.database import SessionLocal
 from app.core.security import get_or_create_user, init_firebase, verify_token_payload
@@ -69,6 +69,7 @@ def create_app() -> FastAPI:
     app.include_router(news.router, prefix=prefix)
     app.include_router(admin.router, prefix=prefix)
     app.include_router(admin.admin_router, prefix=prefix)
+    app.include_router(network.router, prefix=prefix)
 
     @app.websocket("/ws/alerts")
     async def ws_alerts(websocket: WebSocket, token: str = ""):
