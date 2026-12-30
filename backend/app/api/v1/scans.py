@@ -13,6 +13,9 @@ from app.core.crypto import sha256_hex
 from app.core.database import get_db
 from app.core.security import enforce_rate_limit, get_current_user, get_optional_user
 from app.models.entities import (
+    Alert,
+    AlertSeverity,
+    AlertStatus,
     Consent,
     ConsentScope,
     ConsentState,
@@ -25,6 +28,8 @@ from app.models.entities import (
     ScanSource,
     User,
 )
+from app.api.v1.alerts import serialize_alert
+from app.services.ws_manager import alert_ws_manager
 from app.schemas.scans import (
     LinkCheckOut,
     LinkScanIn,
@@ -205,6 +210,23 @@ async def scan_message(
             assessment=assessment,
         )
         persisted = True
+
+    # Emit live masked alert to Analyst Dashboard WS for High/Medium detections
+    if assessment.level in {RiskLevel.HIGH, RiskLevel.MEDIUM}:
+        alert = Alert(
+            id=str(uuid.uuid4()),
+            scan_id=scan_id,
+            severity=AlertSeverity(assessment.level.value),
+            status=AlertStatus.NEW,
+            scam_type=assessment.scam_type,
+            masked_summary=masking.masked_text[:280],
+            reasons={"en": assessment.reasons_en, "hi": assessment.reasons_hi},
+            is_demo=False,
+        )
+        db.add(alert)
+        db.commit()
+        db.refresh(alert)
+        await alert_ws_manager.broadcast("alert_created", serialize_alert(alert))
 
     return ScanResultOut(
         scan_id=scan_id,

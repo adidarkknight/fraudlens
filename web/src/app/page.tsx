@@ -17,20 +17,43 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useLang } from "@/components/providers";
-import { fetchHealth, type HealthResponse } from "@/lib/api";
+import { API_BASE_URL, fetchHealth, type HealthResponse } from "@/lib/api";
 import { PhaseBanner, SeverityBadge } from "@/components/ui";
 
+interface NewsItem {
+  id: string;
+  title: string;
+  source_name: string;
+  source_url: string;
+  published_at: string;
+  summary_en: string;
+  summary_hi: string | null;
+}
+
 export default function HomePage() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const router = useRouter();
   const [inputText, setInputText] = useState("");
   const [health, setHealth] = useState<HealthResponse | null | "loading">("loading");
+  const [news, setNews] = useState<NewsItem[]>([]);
+  const [newsLoading, setNewsLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     void fetchHealth().then((data) => {
       if (active) setHealth(data);
     });
+    void fetch(`${API_BASE_URL}/news?limit=6`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((items: NewsItem[]) => {
+        if (active) setNews(Array.isArray(items) ? items : []);
+      })
+      .catch(() => {
+        if (active) setNews([]);
+      })
+      .finally(() => {
+        if (active) setNewsLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -262,11 +285,45 @@ export default function HomePage() {
             <span className="text-xs font-medium text-fg-muted">{t.news.neverInventNote}</span>
           </div>
 
-          <PhaseBanner
-            phase="Phase 5"
-            title={t.news.emptyTitle}
-            description={t.news.emptyDesc}
-          />
+          {newsLoading ? (
+            <p className="text-sm text-fg-muted">
+              {lang === "hi" ? "ताज़ा समाचार फ़ीड लोड हो रहे हैं…" : "Loading live advisories from RSS feeds…"}
+            </p>
+          ) : news.length === 0 ? (
+            <PhaseBanner
+              phase="RSS News Feed"
+              title={lang === "hi" ? "अभी कोई समाचार उपलब्ध नहीं है" : "No live RSS articles fetched yet"}
+              description={t.news.neverInventNote}
+            />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {news.map((item) => (
+                <article key={item.id} className="fl-card flex flex-col justify-between gap-4 p-5">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-xs text-fg-muted">
+                      <span className="font-semibold text-primary">{item.source_name}</span>
+                      <time dateTime={item.published_at}>
+                        {new Date(item.published_at).toLocaleDateString()}
+                      </time>
+                    </div>
+                    <h3 className="text-base font-semibold leading-snug text-fg">{item.title}</h3>
+                    <p className="text-sm leading-relaxed text-fg-muted">
+                      {lang === "hi" && item.summary_hi ? item.summary_hi : item.summary_en}
+                    </p>
+                  </div>
+                  <a
+                    href={item.source_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="fl-focus-ring inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                  >
+                    <span>{lang === "hi" ? "स्रोत पढ़ें" : "Read source"}</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </div>

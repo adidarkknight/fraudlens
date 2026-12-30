@@ -2,12 +2,15 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import admin, assistant, calls, consents, credits, gmail, health, me, scans
+from app.api.v1 import admin, alerts, assistant, calls, consents, credits, gmail, health, me, news, reports, scans
 from app.core.config import get_settings
-from app.core.security import init_firebase
+from app.core.database import SessionLocal
+from app.core.security import get_or_create_user, init_firebase, verify_token_payload
+from app.models.entities import UserRole
+from app.services.ws_manager import alert_ws_manager
 
 
 @asynccontextmanager
@@ -46,9 +49,41 @@ def create_app() -> FastAPI:
     app.include_router(scans.router, prefix=prefix)
     app.include_router(gmail.router, prefix=prefix)
     app.include_router(calls.router, prefix=prefix)
+    app.include_router(reports.router, prefix=prefix)
     app.include_router(credits.router, prefix=prefix)
     app.include_router(assistant.router, prefix=prefix)
+    app.include_router(alerts.router, prefix=prefix)
+    app.include_router(news.router, prefix=prefix)
     app.include_router(admin.router, prefix=prefix)
+    app.include_router(admin.admin_router, prefix=prefix)
+
+    @app.websocket("/ws/alerts")
+    async def ws_alerts(websocket: WebSocket, token: str = ""):
+        """Authenticated WebSocket streaming live masked fraud alerts (analyst/admin only)."""
+        if not token:
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            return
+        try:
+            claims = verify_token_payload(token)
+            db = SessionLocal()
+            try:
+                user = get_or_create_user(db, claims)
+                if user.role not in {UserRole.ANALYST, UserRole.ADMIN}:
+                    await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+                    return
+            finally:
+                db.close()
+        except Exception:
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            return
+
+        await alert_ws_manager.connect(websocket)
+        try:
+            while True:
+                # Keepalive listener
+                await websocket.receive_text()
+        except WebSocketDisconnect:
+            alert_ws_manager.disconnect(websocket)
 
     @app.get("/", include_in_schema=False)
     def root() -> dict:

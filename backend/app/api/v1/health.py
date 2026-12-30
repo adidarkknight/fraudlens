@@ -20,7 +20,7 @@ def get_health() -> HealthResponse:
         safe_browsing=settings.safe_browsing_configured,
         gmail_oauth=settings.gmail_configured,
         news_api=bool(settings.news_api_key.strip()),
-        phase=4,
+        phase=5,
     )
     return HealthResponse(
         status="ok",

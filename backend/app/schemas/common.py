@@ -17,7 +17,7 @@ class IntegrationStatus(BaseModel):
     safe_browsing: bool
     gmail_oauth: bool
     news_api: bool
-    phase: int = 4
+    phase: int = 5
 
 
 class HealthResponse(BaseModel):

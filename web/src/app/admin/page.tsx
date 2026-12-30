@@ -73,12 +73,12 @@ export default function AdminPage() {
       </section>
 
       <PhaseBanner
-        phase={hi ? "फ़ेज़ 5" : "Phase 5"}
-        title={hi ? "नंबर, डोमेन, पैटर्न और समाचार CRUD फ़ेज़ 5 में जुड़ेंगे" : "Flagged numbers, domains, patterns & news CRUD ship in Phase 5"}
+        phase="Admin RBAC Live"
+        title={hi ? "नंबर, डोमेन और समाचार रीफ़्रेश API सक्रिय हैं" : "Admin flagged-number CRUD & RSS refresh APIs are live"}
         description={
           hi
-            ? "सर्वर-साइड भूमिका जाँच (/api/v1/audit-logs/admin-check) फ़ेज़ 1 में तैयार है और टेस्ट में सत्यापित है।"
-            : "Server-side RBAC enforcement (/api/v1/audit-logs/admin-check) is live in Phase 1 and verified by automated tests."
+            ? "GET/POST/DELETE /api/v1/admin/numbers और POST /api/v1/admin/news/refresh सर्वर-साइड admin भूमिका से सुरक्षित हैं और ऑडिट लॉग लिखते हैं।"
+            : "GET/POST/DELETE /api/v1/admin/numbers and POST /api/v1/admin/news/refresh enforce server-side admin role checks and write audit logs."
         }
       />
     </div>
