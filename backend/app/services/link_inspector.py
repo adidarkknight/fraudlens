@@ -293,10 +293,12 @@ async def _check_reputation_api(url: str) -> tuple[str, str]:
                         return "google_web_risk", "unsafe:" + ",".join(threat["threatTypes"])
                     return "google_web_risk", "no_threat_listed"
                 logger.warning("Web Risk returned HTTP %s", resp.status_code)
-                return "google_web_risk", "lookup_error"
+                if not settings.safe_browsing_configured:
+                    return "google_web_risk", "lookup_error"
         except Exception as exc:
             logger.warning("Web Risk lookup failed: %s", exc)
-            return "google_web_risk", "lookup_error"
+            if not settings.safe_browsing_configured:
+                return "google_web_risk", "lookup_error"
 
     if settings.safe_browsing_configured:
         try:
