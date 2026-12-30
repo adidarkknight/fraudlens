@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
-  BookOpen,
   Globe,
   History,
   Home,
@@ -209,22 +208,8 @@ export function Sidebar() {
           </Link>
         </div>
 
-        {/* Right Controls: User Manual + Language + Theme + Profile PFP */}
+        {/* Right Controls: Language + Theme + Profile PFP */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <Link
-            href="/manual"
-            title={hi ? "यूज़र मैनुअल" : "User Manual"}
-            aria-label={hi ? "यूज़र मैनुअल" : "User Manual"}
-            className={`fl-focus-ring inline-flex h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors sm:px-3 ${
-              pathname === "/manual"
-                ? "border-primary bg-surface-tint text-primary"
-                : "border-border bg-surface text-fg-muted hover:border-border-strong hover:text-fg"
-            }`}
-          >
-            <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
-            <span className="hidden md:inline">{hi ? "मैनुअल" : "Manual"}</span>
-          </Link>
-
           <button
             type="button"
             onClick={toggleLang}

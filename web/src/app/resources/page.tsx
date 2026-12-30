@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
-import { BookOpen, ChevronDown, ExternalLink, FileText, PlaySquare, ShieldCheck } from "lucide-react";
+import { ChevronDown, ExternalLink, FileText, PlaySquare } from "lucide-react";
 import { useLang } from "@/components/providers";
 import { PageHeader } from "@/components/ui";
 
@@ -148,10 +147,10 @@ export default function ResourcesPage() {
       <section className="space-y-4">
         <h2 className="flex items-center gap-2 font-heading text-xl font-bold text-fg">
           <FileText className="h-5 w-5 text-primary" aria-hidden="true" />
-          <span>{hi ? "आधिकारिक पोर्टल और मैनुअल" : "Official Portals & Manuals"}</span>
+          <span>{hi ? "आधिकारिक पोर्टल" : "Official Portals"}</span>
         </h2>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-3">
           {GUIDES.map((g) => (
             <a
               key={g.url}
@@ -174,27 +173,6 @@ export default function ResourcesPage() {
               </span>
             </a>
           ))}
-
-          <Link
-            href="/manual"
-            className="fl-card fl-focus-ring flex flex-col justify-between gap-3 border-border-strong bg-surface-tint/40 p-5"
-          >
-            <div className="space-y-1.5">
-              <BookOpen className="h-5 w-5 text-primary" aria-hidden="true" />
-              <h3 className="font-heading text-sm font-semibold text-fg">
-                {hi ? "FraudLens यूज़र मैनुअल" : "FraudLens User Manual"}
-              </h3>
-              <p className="text-xs leading-relaxed text-fg-muted">
-                {hi
-                  ? "ऐप के हर टूल और आपातकालीन कदमों की सरल गाइड।"
-                  : "Step-by-step guide to every tool inside FraudLens."}
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{hi ? "मैनुअल खोलें" : "Read manual"}</span>
-            </span>
-          </Link>
         </div>
       </section>
 
