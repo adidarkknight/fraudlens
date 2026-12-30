@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+/*
+ * FraudLens Design System — Tailwind CSS v4
+ * Strict 8px spacing rhythm, single type scale, WCAG AA contrast.
+ * Dark & Light themes derived strictly for color, mood & visual style.
+ */
+
+:root {
+  /* Light theme tokens */
+  --fl-bg: #faf7fb;
+  --fl-surface: #ffffff;
+  --fl-surface-elevated: #ffffff;
+  --fl-surface-tint: #f6ddf1;
+  --fl-text: #1c1020;
+  --fl-text-muted: #5b4561;
+  --fl-border: #e5d2e3;
+  --fl-border-strong: #c9a1c4;
+  --fl-primary: #9c1f89;
+  --fl-primary-hover: #821772;
+  --fl-primary-fg: #ffffff;
+  --fl-glow: #d926b8;
+  --fl-glow-soft: rgba(156, 31, 137, 0.14);
+
+  /* Severity tokens (always paired with icon + text label) */
+  --fl-high-bg: #fee2e2;
+  --fl-high-text: #991b1b;
+  --fl-high-border: #fca5a5;
+  --fl-med-bg: #fef3c7;
+  --fl-med-text: #92400e;
+  --fl-med-border: #fcd34d;
+  --fl-low-bg: #dcfce7;
+  --fl-low-text: #166534;
+  --fl-low-border: #86efac;
+
+  /* 8px spacing grid helper vars */
+  --fl-radius-card: 16px;
+  --fl-radius-control: 12px;
+  --fl-radius-pill: 9999px;
+  --fl-nav-height: 72px;
+}
+
+.dark {
+  /* Dark theme tokens */
+  --fl-bg: #0a0a0a;
+  --fl-surface: #1b0d19;
+  --fl-surface-elevated: #261224;
+  --fl-surface-tint: #2f142b;
+  --fl-text: #f9f5f9;
+  --fl-text-muted: #cab3c8;
+  --fl-border: rgba(255, 77, 210, 0.22);
+  --fl-border-strong: rgba(255, 77, 210, 0.45);
+  --fl-primary: #b0259a;
+  --fl-primary-hover: #cf2eb5;
+  --fl-primary-fg: #ffffff;
+  --fl-glow: #ff4dd2;
+  --fl-glow-soft: rgba(255, 77, 210, 0.2);
+
+  /* Severity tokens (dark) */
+  --fl-high-bg: rgba(239, 68, 68, 0.16);
+  --fl-high-text: #fca5a5;
+  --fl-high-border: rgba(248, 113, 113, 0.45);
+  --fl-med-bg: rgba(245, 158, 11, 0.16);
+  --fl-med-text: #fcd34d;
+  --fl-med-border: rgba(251, 191, 36, 0.45);
+  --fl-low-bg: rgba(34, 197, 94, 0.16);
+  --fl-low-text: #86efac;
+  --fl-low-border: rgba(74, 222, 128, 0.45);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--fl-bg);
+  --color-surface: var(--fl-surface);
+  --color-surface-elevated: var(--fl-surface-elevated);
+  --color-surface-tint: var(--fl-surface-tint);
+  --color-fg: var(--fl-text);
+  --color-fg-muted: var(--fl-text-muted);
+  --color-border: var(--fl-border);
+  --color-border-strong: var(--fl-border-strong);
+  --color-primary: var(--fl-primary);
+  --color-primary-hover: var(--fl-primary-hover);
+  --color-primary-fg: var(--fl-primary-fg);
+  --color-glow: var(--fl-glow);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--fl-bg);
+  color: var(--fl-text);
+}
+
+body {
+  background-color: var(--fl-bg);
+  color: var(--fl-text);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Luminous hero aura inspired by reference mood */
+.fl-hero-aura {
+  background: radial-gradient(
+    circle at 50% 42%,
+    var(--fl-glow-soft) 0%,
+    transparent 62%
+  );
+}
+
+.fl-card {
+  background-color: var(--fl-surface);
+  border: 1px solid var(--fl-border);
+  border-radius: var(--fl-radius-card);
+}
+
+.fl-focus-ring:focus-visible {
+  outline: 2px solid var(--fl-glow);
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion globally */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
