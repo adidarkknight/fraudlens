@@ -1,18 +1,16 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Mail, Paperclip, ShieldAlert, ShieldCheck, Unlink } from "lucide-react";
+import { ChevronDown, ChevronUp, Mail, Paperclip, ShieldAlert, ShieldCheck, Unlink } from "lucide-react";
 import { useAuth, useLang } from "@/components/providers";
 import { API_BASE_URL, type RiskLevel } from "@/lib/api";
-import { PhaseBanner, SeverityBadge } from "@/components/ui";
+import { SeverityBadge } from "@/components/ui";
 
 interface GmailStatusOut {
   oauth_configured: boolean;
   connection_status: "disconnected" | "connected" | "reconnect_required";
   email_masked: string | null;
   scan_mode: "selected" | "periodic";
-  scope: string;
-  testing_mode_note: string;
 }
 
 interface EmailVerdictOut {
@@ -33,7 +31,6 @@ interface EmailVerdictOut {
   action_en: string;
   action_hi: string;
   ai_used: boolean;
-  ai_fallback_reason: string | null;
 }
 
 export function GmailPanel() {
@@ -42,16 +39,17 @@ export function GmailPanel() {
   const hi = lang === "hi";
 
   const [status, setStatus] = useState<GmailStatusOut | null>(null);
-  const [fromHeader, setFromHeader] = useState("SBI Alert <alerts@gmail.com>");
-  const [replyTo, setReplyTo] = useState("support@sbi-kyc-update.xyz");
-  const [authResults, setAuthResults] = useState("spf=fail; dkim=fail; dmarc=fail");
-  const [subject, setSubject] = useState("URGENT: Account KYC suspended within 24 hours");
-  const [bodyText, setBodyText] = useState(
-    "Dear customer, your KYC has expired. Please share OTP 123456 or open kyc_form.apk immediately."
-  );
-  const [attachments, setAttachments] = useState("kyc_form.apk, statement.pdf.exe");
+  const [showManual, setShowManual] = useState(false);
+  const [fromHeader, setFromHeader] = useState("");
+  const [replyTo, setReplyTo] = useState("");
+  const [authResults, setAuthResults] = useState("");
+  const [subject, setSubject] = useState("");
+  const [bodyText, setBodyText] = useState("");
+  const [attachments, setAttachments] = useState("");
   const [verdict, setVerdict] = useState<EmailVerdictOut | null>(null);
-  const [inbox, setInbox] = useState<{ id: string; from_header: string; subject: string; date: string; snippet: string }[]>([]);
+  const [inbox, setInbox] = useState<
+    { id: string; from_header: string; subject: string; date: string; snippet: string }[]
+  >([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [scanResults, setScanResults] = useState<EmailVerdictOut[]>([]);
   const [inboxBusy, setInboxBusy] = useState(false);
@@ -80,7 +78,7 @@ export function GmailPanel() {
     setActionMsg(null);
     const token = await getIdToken();
     if (!token) {
-      setActionMsg(hi ? "पहले साइन इन करें।" : "Sign in first to connect Gmail.");
+      setActionMsg(hi ? "Gmail जोड़ने के लिए पहले साइन इन करें।" : "Sign in first to connect Gmail.");
       return;
     }
     const res = await fetch(`${API_BASE_URL}/gmail/connect/start`, {
@@ -88,8 +86,11 @@ export function GmailPanel() {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) {
-      const msg = await res.text();
-      setActionMsg(msg || "Gmail OAuth is not configured yet.");
+      setActionMsg(
+        hi
+          ? "Gmail कनेक्शन अभी उपलब्ध नहीं है। आप नीचे मैनुअल ईमेल जाँच का उपयोग कर सकते हैं।"
+          : "Gmail connection is not available right now. You can use the manual email check below."
+      );
       return;
     }
     const data = (await res.json()) as { auth_url: string };
@@ -107,13 +108,17 @@ export function GmailPanel() {
       });
       if (res.status === 409) {
         setStatus((s) => (s ? { ...s, connection_status: "reconnect_required" } : s));
-        setActionMsg("Gmail session expired. Please click Reconnect Gmail.");
+        setActionMsg(
+          hi ? "सत्र समाप्त हो गया। कृपया Gmail फिर से जोड़ें।" : "Session expired. Please reconnect Gmail."
+        );
         return;
       }
-      if (!res.ok) throw new Error(`API ${res.status}`);
-      setInbox((await res.json()) as { id: string; from_header: string; subject: string; date: string; snippet: string }[]);
-    } catch (err) {
-      setActionMsg(err instanceof Error ? err.message : "Could not load Gmail inbox.");
+      if (!res.ok) throw new Error(`Request failed (${res.status})`);
+      setInbox(
+        (await res.json()) as { id: string; from_header: string; subject: string; date: string; snippet: string }[]
+      );
+    } catch {
+      setActionMsg(hi ? "ईमेल सूची लोड नहीं हो सकी।" : "Could not load recent emails.");
     } finally {
       setInboxBusy(false);
     }
@@ -131,11 +136,15 @@ export function GmailPanel() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ message_ids: selectedIds, lang }),
       });
-      if (!res.ok) throw new Error(`API ${res.status}`);
+      if (!res.ok) throw new Error(`Request failed (${res.status})`);
       setScanResults((await res.json()) as EmailVerdictOut[]);
-      setActionMsg("Selected email(s) scanned. Only verdicts & reasons were stored — never full emails.");
-    } catch (err) {
-      setActionMsg(err instanceof Error ? err.message : "Gmail scan failed.");
+      setActionMsg(
+        hi
+          ? "चयनित ईमेल जाँचे गए। केवल परिणाम और कारण सहेजे गए हैं।"
+          : "Selected emails checked. Only verdicts and reasons are saved."
+      );
+    } catch {
+      setActionMsg(hi ? "ईमेल जाँच पूरी नहीं हो सकी।" : "Email check could not be completed.");
     } finally {
       setInboxBusy(false);
     }
@@ -149,13 +158,20 @@ export function GmailPanel() {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (res.ok) {
-      setActionMsg(hi ? "Gmail डिस्कनेक्ट और डेटा हटाया गया।" : "Gmail disconnected, token revoked, and stored Gmail verdicts deleted.");
+      setActionMsg(
+        hi
+          ? "Gmail डिस्कनेक्ट हो गया और सहेजे गए परिणाम हटा दिए गए।"
+          : "Gmail disconnected and stored email verdicts deleted."
+      );
+      setInbox([]);
+      setScanResults([]);
       setStatus((s) => (s ? { ...s, connection_status: "disconnected", email_masked: null } : s));
     }
   };
 
-  const handlePreviewInspect = async (e: React.FormEvent) => {
+  const handleManualInspect = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!fromHeader.trim() && !subject.trim() && !bodyText.trim()) return;
     setBusy(true);
     setError(null);
     setVerdict(null);
@@ -164,10 +180,10 @@ export function GmailPanel() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          from_header: fromHeader,
-          reply_to_header: replyTo || null,
-          auth_results_header: authResults || null,
-          subject,
+          from_header: fromHeader.trim() || "unknown@example.com",
+          reply_to_header: replyTo.trim() || null,
+          auth_results_header: authResults.trim() || null,
+          subject: subject.trim() || "(no subject)",
           body_text: bodyText,
           attachment_names: attachments
             .split(",")
@@ -177,10 +193,10 @@ export function GmailPanel() {
           allow_network_link_check: false,
         }),
       });
-      if (!res.ok) throw new Error(`API ${res.status}`);
+      if (!res.ok) throw new Error(`Request failed (${res.status})`);
       setVerdict((await res.json()) as EmailVerdictOut);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Email analysis failed.");
+    } catch {
+      setError(hi ? "ईमेल विश्लेषण पूरा नहीं हो सका।" : "Could not analyze this email.");
     } finally {
       setBusy(false);
     }
@@ -188,42 +204,43 @@ export function GmailPanel() {
 
   return (
     <div className="space-y-6">
-      {/* OAuth Connect Card */}
+      {/* Gmail Connection Card */}
       <section className="fl-card space-y-4 p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-fg">
+            <h2 className="flex items-center gap-2 font-heading text-lg font-semibold text-fg">
               <Mail className="h-5 w-5 text-primary" aria-hidden="true" />
-              <span>{hi ? "Gmail कनेक्शन (केवल gmail.readonly)" : "Gmail Connection (gmail.readonly only)"}</span>
+              <span>{hi ? "Gmail कनेक्शन (केवल पढ़ने की अनुमति)" : "Connect Gmail (read-only)"}</span>
             </h2>
-            <p className="text-xs leading-relaxed text-fg-muted">
-              {status?.testing_mode_note ??
-                "Runs in Google OAuth Testing mode. Stores verdict & reasons only — never full emails or attachments."}
+            <p className="max-w-xl text-sm text-fg-muted">
+              {hi
+                ? "केवल आपके चुने गए ईमेल की जाँच होती है। हम पूरा ईमेल या अटैचमेंट सहेजते नहीं हैं।"
+                : "Checks only the emails you select. We never store full emails or open attachments."}
             </p>
           </div>
           {status?.connection_status === "connected" ? (
             <button
               type="button"
               onClick={handleDisconnect}
-              className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full border border-red-500/40 px-5 text-sm font-semibold text-red-400 hover:bg-red-500/10"
+              className="fl-focus-ring inline-flex h-10 items-center gap-2 rounded-full border border-red-500/40 px-4 text-sm font-medium text-red-400 hover:bg-red-500/10"
             >
               <Unlink className="h-4 w-4" aria-hidden="true" />
-              <span>{hi ? "डिस्कनेक्ट करें" : "Disconnect"}</span>
+              <span>{hi ? "डिस्कनेक्ट" : "Disconnect"}</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={handleConnect}
-              className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover"
+              className="fl-focus-ring inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover"
             >
               <Mail className="h-4 w-4" aria-hidden="true" />
               <span>
                 {status?.connection_status === "reconnect_required"
                   ? hi
-                    ? "Gmail फिर से कनेक्ट करें"
+                    ? "Gmail फिर से जोड़ें"
                     : "Reconnect Gmail"
                   : hi
-                  ? "Gmail कनेक्ट करें"
+                  ? "Gmail जोड़ें"
                   : "Connect Gmail"}
               </span>
             </button>
@@ -231,27 +248,19 @@ export function GmailPanel() {
         </div>
 
         {status?.connection_status === "reconnect_required" ? (
-          <PhaseBanner
-            phase="Token expired (7-day Testing mode)"
-            title={hi ? "कृपया Gmail फिर से कनेक्ट करें" : "Reconnect Gmail required"}
-            description={
-              hi
-                ? "Google Testing मोड में रिफ्रेश टोकन 7 दिनों में समाप्त होता है।"
-                : "Your Google OAuth refresh token expired or was revoked. Click Reconnect Gmail to restore access."
-            }
-          />
+          <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-300">
+            {hi
+              ? "आपका Gmail सत्र समाप्त हो गया है। फिर से जाँचने के लिए Reconnect Gmail पर क्लिक करें।"
+              : "Your Gmail session expired. Click Reconnect Gmail to continue."}
+          </p>
         ) : null}
 
         {status && !status.oauth_configured ? (
-          <PhaseBanner
-            phase="OAuth credentials needed"
-            title={hi ? "GOOGLE_OAUTH_CLIENT_ID / SECRET कॉन्फ़िगर नहीं है" : "Google Cloud OAuth Client ID & Secret not configured yet"}
-            description={
-              hi
-                ? "बैकएंड .env में GOOGLE_OAUTH_CLIENT_ID और GOOGLE_OAUTH_CLIENT_SECRET जोड़ने पर लाइव इनबॉक्स स्कैन सक्रिय होगा। नीचे आप असली ईमेल हेडर और अटैचमेंट-नाम विश्लेषक तुरंत टेस्ट कर सकते हैं।"
-                : "Add GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET to backend/.env (OAuth Testing mode with gmail.readonly scope) to enable live inbox scanning. Below, you can immediately test the real email phishing analyzer."
-            }
-          />
+          <p className="text-xs text-fg-muted">
+            {hi
+              ? "सीधा Gmail इनबॉक्स कनेक्शन अभी इस सर्वर पर चालू नहीं है। नीचे मैनुअल ईमेल जाँच का उपयोग करें।"
+              : "Direct Gmail inbox access is not enabled on this server yet. You can still paste an email below to check it."}
+          </p>
         ) : null}
 
         {actionMsg ? <p className="text-xs text-primary">{actionMsg}</p> : null}
@@ -259,26 +268,32 @@ export function GmailPanel() {
         {status?.connection_status === "connected" ? (
           <div className="space-y-3 border-t border-border pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-fg">
-                Connected: {status.email_masked ?? "Gmail account"} (read-only)
+              <p className="text-xs font-medium text-fg">
+                {hi ? "जुड़ा हुआ खाता:" : "Connected:"} {status.email_masked ?? "Gmail account"}
               </p>
               <div className="flex gap-2">
                 <button
                   type="button"
                   disabled={inboxBusy}
                   onClick={() => void handleLoadInbox()}
-                  className="fl-focus-ring inline-flex h-9 items-center rounded-full border border-border-strong bg-surface-tint px-4 text-xs font-semibold text-primary disabled:opacity-50"
+                  className="fl-focus-ring inline-flex h-9 items-center rounded-lg border border-border-strong bg-surface-tint px-3.5 text-xs font-semibold text-primary disabled:opacity-50"
                 >
-                  {inboxBusy ? "Loading…" : "Load recent emails"}
+                  {inboxBusy
+                    ? hi
+                      ? "लोड हो रहा है…"
+                      : "Loading…"
+                    : hi
+                    ? "हालिया ईमेल देखें"
+                    : "Load recent emails"}
                 </button>
                 {selectedIds.length > 0 ? (
                   <button
                     type="button"
                     disabled={inboxBusy}
                     onClick={() => void handleScanSelected()}
-                    className="fl-focus-ring inline-flex h-9 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-fg disabled:opacity-50"
+                    className="fl-focus-ring inline-flex h-9 items-center rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-fg disabled:opacity-50"
                   >
-                    Scan selected ({selectedIds.length})
+                    {hi ? `चुने गए जाँचें (${selectedIds.length})` : `Check selected (${selectedIds.length})`}
                   </button>
                 ) : null}
               </div>
@@ -301,7 +316,7 @@ export function GmailPanel() {
                         className="mt-1"
                       />
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <p className="truncate font-semibold text-fg">{m.subject}</p>
+                        <p className="truncate font-medium text-fg">{m.subject}</p>
                         <p className="truncate text-fg-muted">{m.from_header}</p>
                       </div>
                     </label>
@@ -314,13 +329,13 @@ export function GmailPanel() {
               <div key={v.subject + v.total_score} className="space-y-2 rounded-xl border border-border-strong bg-bg p-4 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <SeverityBadge level={v.level} />
-                  <span className="font-bold text-fg">{v.total_score}/100</span>
-                  <span className="truncate font-semibold text-fg">{v.subject}</span>
+                  <span className="font-semibold text-fg">{v.total_score}/100</span>
+                  <span className="truncate font-medium text-fg">{v.subject}</span>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <span className="rounded-full border border-border px-2 py-0.5">SPF: {v.spf}</span>
-                  <span className="rounded-full border border-border px-2 py-0.5">DKIM: {v.dkim}</span>
-                  <span className="rounded-full border border-border px-2 py-0.5">DMARC: {v.dmarc}</span>
+                <div className="flex flex-wrap gap-3 text-fg-muted">
+                  <span>SPF: {v.spf}</span>
+                  <span>DKIM: {v.dkim}</span>
+                  <span>DMARC: {v.dmarc}</span>
                 </div>
                 <ul className="space-y-1 text-fg-muted">
                   {(hi ? v.reasons_hi : v.reasons_en).map((r) => (
@@ -333,120 +348,133 @@ export function GmailPanel() {
         ) : null}
       </section>
 
-      {/* Real Email Header / Phishing Preview Tester */}
-      <form onSubmit={handlePreviewInspect} className="fl-card space-y-4 p-6">
-        <div className="space-y-1">
-          <h3 className="text-base font-semibold text-fg">
-            {hi
-              ? "ईमेल फ़िशिंग विश्लेषक टेस्ट (पूरा ईमेल सहेजा नहीं जाता)"
-              : "Email Phishing Analyzer Test (preview only — harmless test headers)"}
-          </h3>
-          <p className="text-xs text-fg-muted">
-            {hi
-              ? "From बनाम Reply-To, SPF/DKIM/DMARC, संदिग्ध लिंक और अटैचमेंट फ़ाइल नाम (बिना खोले) जाँचता है।"
-              : "Checks From vs Reply-To mismatch, SPF/DKIM/DMARC headers, links, message wording, and risky attachment filenames (attachments are never opened)."}
-          </p>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <input
-            type="text"
-            value={fromHeader}
-            onChange={(e) => setFromHeader(e.target.value)}
-            placeholder="From header"
-            className="fl-focus-ring h-11 rounded-xl border border-border bg-bg px-3 text-xs text-fg"
-          />
-          <input
-            type="text"
-            value={replyTo}
-            onChange={(e) => setReplyTo(e.target.value)}
-            placeholder="Reply-To header"
-            className="fl-focus-ring h-11 rounded-xl border border-border bg-bg px-3 text-xs text-fg"
-          />
-          <input
-            type="text"
-            value={authResults}
-            onChange={(e) => setAuthResults(e.target.value)}
-            placeholder="Authentication-Results (spf=fail; dkim=fail; dmarc=fail)"
-            className="fl-focus-ring h-11 rounded-xl border border-border bg-bg px-3 text-xs text-fg"
-          />
-          <input
-            type="text"
-            value={attachments}
-            onChange={(e) => setAttachments(e.target.value)}
-            placeholder="Attachment names (comma-separated, never opened)"
-            className="fl-focus-ring h-11 rounded-xl border border-border bg-bg px-3 text-xs text-fg"
-          />
-        </div>
-
-        <input
-          type="text"
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-          placeholder="Subject"
-          className="fl-focus-ring h-11 w-full rounded-xl border border-border bg-bg px-3 text-xs text-fg"
-        />
-
-        <textarea
-          rows={3}
-          value={bodyText}
-          onChange={(e) => setBodyText(e.target.value)}
-          placeholder="Email body excerpt"
-          className="fl-focus-ring w-full rounded-xl border border-border bg-bg p-3 text-xs text-fg"
-        />
-
+      {/* Collapsible Manual Email Header Check */}
+      <section className="fl-card overflow-hidden">
         <button
-          type="submit"
-          disabled={busy}
-          className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+          type="button"
+          onClick={() => setShowManual((v) => !v)}
+          aria-expanded={showManual}
+          className="fl-focus-ring flex w-full items-center justify-between px-6 py-4 text-left"
         >
-          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          <span>{busy ? (hi ? "विश्लेषण जारी…" : "Analyzing…") : hi ? "ईमेल जाँचें" : "Analyze email headers & body"}</span>
+          <div>
+            <h3 className="font-heading text-base font-semibold text-fg">
+              {hi ? "मैनुअल ईमेल और हेडर जाँच" : "Check an email manually"}
+            </h3>
+            <p className="text-xs text-fg-muted">
+              {hi
+                ? "प्रेषक, Reply-To, विषय, संदेश या अटैचमेंट नाम पेस्ट करें (कोई फ़ाइल नहीं खोली जाती)।"
+                : "Paste sender details, subject, message text, or attachment names (files are never opened)."}
+            </p>
+          </div>
+          {showManual ? (
+            <ChevronUp className="h-4 w-4 text-fg-muted" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-fg-muted" />
+          )}
         </button>
 
-        {error ? <p className="text-xs text-red-400">{error}</p> : null}
+        {showManual ? (
+          <form onSubmit={handleManualInspect} className="space-y-4 border-t border-border p-6">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                value={fromHeader}
+                onChange={(e) => setFromHeader(e.target.value)}
+                placeholder={hi ? "From (प्रेषक)" : "From header"}
+                className="fl-focus-ring h-11 rounded-lg border border-border bg-bg px-3 text-sm text-fg placeholder:text-fg-muted"
+              />
+              <input
+                type="text"
+                value={replyTo}
+                onChange={(e) => setReplyTo(e.target.value)}
+                placeholder={hi ? "Reply-To (वैकल्पिक)" : "Reply-To header (optional)"}
+                className="fl-focus-ring h-11 rounded-lg border border-border bg-bg px-3 text-sm text-fg placeholder:text-fg-muted"
+              />
+              <input
+                type="text"
+                value={authResults}
+                onChange={(e) => setAuthResults(e.target.value)}
+                placeholder={hi ? "Authentication-Results (वैकल्पिक)" : "Authentication-Results (optional)"}
+                className="fl-focus-ring h-11 rounded-lg border border-border bg-bg px-3 text-sm text-fg placeholder:text-fg-muted"
+              />
+              <input
+                type="text"
+                value={attachments}
+                onChange={(e) => setAttachments(e.target.value)}
+                placeholder={hi ? "अटैचमेंट नाम (कॉमा से अलग)" : "Attachment filenames (comma-separated)"}
+                className="fl-focus-ring h-11 rounded-lg border border-border bg-bg px-3 text-sm text-fg placeholder:text-fg-muted"
+              />
+            </div>
 
-        {verdict ? (
-          <div className="space-y-3 rounded-xl border border-border-strong bg-bg p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <SeverityBadge level={verdict.level} />
-                <span className="text-sm font-bold text-fg">{verdict.total_score}/100</span>
+            <input
+              type="text"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              placeholder={hi ? "ईमेल विषय" : "Email subject"}
+              className="fl-focus-ring h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-fg placeholder:text-fg-muted"
+            />
+
+            <textarea
+              rows={4}
+              value={bodyText}
+              onChange={(e) => setBodyText(e.target.value)}
+              placeholder={hi ? "ईमेल का मुख्य पाठ पेस्ट करें…" : "Paste the email body text…"}
+              className="fl-focus-ring w-full rounded-lg border border-border bg-bg p-3 text-sm text-fg placeholder:text-fg-muted"
+            />
+
+            <button
+              type="submit"
+              disabled={busy || (!fromHeader.trim() && !subject.trim() && !bodyText.trim())}
+              className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+            >
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              <span>{busy ? (hi ? "जाँच जारी…" : "Checking…") : hi ? "ईमेल जाँचें" : "Check email"}</span>
+            </button>
+
+            {error ? <p className="text-xs text-red-400">{error}</p> : null}
+
+            {verdict ? (
+              <div className="space-y-3 rounded-xl border border-border-strong bg-bg p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <SeverityBadge level={verdict.level} />
+                    <span className="text-sm font-semibold text-fg">{verdict.total_score}/100</span>
+                  </div>
+                  <span className="text-xs text-fg-muted">
+                    {verdict.ai_used ? (hi ? "नियम + AI" : "Rules + AI") : hi ? "केवल नियम" : "Rules-only"}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-3 text-xs text-fg-muted">
+                  <span>SPF: {verdict.spf}</span>
+                  <span>DKIM: {verdict.dkim}</span>
+                  <span>DMARC: {verdict.dmarc}</span>
+                  {verdict.reply_to_mismatch ? (
+                    <span className="text-red-400">{hi ? "Reply-To असमान" : "Reply-To mismatch"}</span>
+                  ) : null}
+                  {verdict.risky_attachments.length > 0 ? (
+                    <span className="inline-flex items-center gap-1 text-red-400">
+                      <Paperclip className="h-3 w-3" aria-hidden="true" />
+                      {verdict.risky_attachments.length}{" "}
+                      {hi ? "संदिग्ध अटैचमेंट नाम" : "risky filename(s)"}
+                    </span>
+                  ) : null}
+                </div>
+
+                <ul className="space-y-1 text-xs text-fg-muted">
+                  {(hi ? verdict.reasons_hi : verdict.reasons_en).map((r) => (
+                    <li key={r} className="flex gap-2">
+                      <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                      <span>{r}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs font-medium text-fg">{hi ? verdict.action_hi : verdict.action_en}</p>
               </div>
-              <span className="text-xs text-fg-muted">
-                {verdict.ai_used ? "Rules + Gemini AI" : `Rules-only (${verdict.ai_fallback_reason ?? "AI unavailable"})`}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap gap-2 text-xs">
-              <span className="rounded-full border border-border px-2.5 py-0.5">SPF: {verdict.spf}</span>
-              <span className="rounded-full border border-border px-2.5 py-0.5">DKIM: {verdict.dkim}</span>
-              <span className="rounded-full border border-border px-2.5 py-0.5">DMARC: {verdict.dmarc}</span>
-              {verdict.reply_to_mismatch ? (
-                <span className="rounded-full border border-red-500/40 px-2.5 py-0.5 text-red-400">
-                  Reply-To mismatch
-                </span>
-              ) : null}
-              {verdict.risky_attachments.length > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-red-500/40 px-2.5 py-0.5 text-red-400">
-                  <Paperclip className="h-3 w-3" aria-hidden="true" />
-                  {verdict.risky_attachments.length} risky filename(s) (NOT opened)
-                </span>
-              ) : null}
-            </div>
-
-            <ul className="space-y-1 text-xs text-fg-muted">
-              {(hi ? verdict.reasons_hi : verdict.reasons_en).map((r) => (
-                <li key={r} className="flex gap-2">
-                  <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                  <span>{r}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs font-medium text-fg">{hi ? verdict.action_hi : verdict.action_en}</p>
-          </div>
+            ) : null}
+          </form>
         ) : null}
-      </form>
+      </section>
     </div>
   );
 }

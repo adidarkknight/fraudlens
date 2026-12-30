@@ -22,7 +22,7 @@ async def list_news(
 ) -> list[NewsItemOut]:
     rows = db.query(NewsItem).order_by(NewsItem.published_at.desc()).limit(limit).all()
     if not rows and auto_refresh:
-        await refresh_news_from_rss(db, max_per_feed=4)
+        await refresh_news_from_rss(db, max_per_feed=8)
         rows = db.query(NewsItem).order_by(NewsItem.published_at.desc()).limit(limit).all()
     return [
         NewsItemOut(

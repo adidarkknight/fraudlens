@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_Devanagari } from "next/font/google";
+import { Inter, Noto_Sans_Devanagari, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { AppProviders } from "@/components/providers";
-import { Navbar } from "@/components/navbar";
-import { Footer } from "@/components/footer";
-import { SosButton } from "@/components/sos-button";
-import { AskFraudLens } from "@/components/ask-fraudlens";
+import { AppShell } from "@/components/app-shell";
 
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space-grotesk",
   display: "swap",
 });
 
@@ -22,7 +25,7 @@ const notoDevanagari = Noto_Sans_Devanagari({
 export const metadata: Metadata = {
   title: "FraudLens — Scam Detection & Fraud Response (India)",
   description:
-    "Consent-first scam detection for SMS, email, links, and unknown calls in English and Hindi.",
+    "Check suspicious SMS, emails, links, and calls in English and Hindi before money leaves your account.",
 };
 
 // Prevent theme flash before hydration
@@ -46,21 +49,15 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${inter.variable} ${notoDevanagari.variable}`}
+      className={`dark ${inter.variable} ${spaceGrotesk.variable} ${notoDevanagari.variable}`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
-      <body className="flex min-h-screen flex-col bg-bg text-fg antialiased">
+      <body className="min-h-screen bg-bg text-fg antialiased">
         <AppProviders>
-          <Navbar />
-          <main id="main-content" className="flex-1">
-            {children}
-          </main>
-          <Footer />
-          <AskFraudLens />
-          <SosButton />
+          <AppShell>{children}</AppShell>
         </AppProviders>
       </body>
     </html>

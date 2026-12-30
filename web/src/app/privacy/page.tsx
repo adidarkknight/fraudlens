@@ -8,59 +8,59 @@ export default function PrivacyPage() {
   const { lang } = useLang();
   const hi = lang === "hi";
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-4xl space-y-6 px-6 py-12 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "DPDP अधिनियम 2023 और नियम (2025)" : "DPDP Act 2023 & Rules (Nov 2025)"}
-        title={hi ? "गोपनीयता नीति और डेटा सूचना" : "Privacy Notice & Data Handling"}
+        eyebrow={hi ? "डेटा और गोपनीयता" : "Privacy"}
+        title={hi ? "गोपनीयता सूचना" : "Privacy Policy"}
         subtitle={
           hi
-            ? "यह ड्राफ़्ट सूचना भारत के डिजिटल व्यक्तिगत डेटा संरक्षण अधिनियम 2023 के सिद्धांतों के अनुरूप सरल भाषा में लिखी गई है।"
-            : "A standalone, plain-language privacy notice drafted with India’s Digital Personal Data Protection Act, 2023 and Rules in mind."
+            ? "हम क्या उपयोग करते हैं, क्या छिपाते हैं, और आप अपना डेटा कैसे हटा सकते हैं।"
+            : "A plain-language summary of what we handle, what we never collect, and how to delete your data."
         }
       />
 
       <div className="fl-card space-y-6 p-6 text-sm leading-relaxed text-fg-muted">
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-fg">
-            {hi ? "1. हम क्या एकत्र करते हैं (और क्या नहीं)" : "1. What we collect (and what we never collect)"}
+          <h2 className="font-heading text-base font-semibold text-fg">
+            {hi ? "1. हम क्या जाँचते हैं (और क्या नहीं)" : "1. What we check (and what we never collect)"}
           </h2>
           <p>
             {hi
-              ? "हम केवल वही डेटा प्रोसेस करते हैं जिसकी आप स्पष्ट अनुमति देते हैं: मैनुअल रूप से पेस्ट किए गए संदेश/लिंक, अनजान नंबरों के SMS (केवल सहमति के बाद), चयनित रीड-ओनली Gmail मेटाडेटा/सारांश, और आपकी प्राथमिकताएँ। हम सेव कॉन्टैक्ट्स के SMS, कॉल ऑडियो, पूरे ईमेल बॉडी या लाइव कॉलर लोकेशन कभी एकत्र नहीं करते।"
-              : "We process only what you explicitly consent to: manually pasted text/links, Android SMS from unsaved numbers (after your consent), selected read-only Gmail security checks, and account preferences. We never upload SMS from saved contacts, never record call audio, never store full email bodies, and never claim live caller location."}
+              ? "हम केवल वही सामग्री जाँचते हैं जिसे आप पेस्ट करते हैं या जिसकी आप अनुमति देते हैं। हम सेव किए गए कॉन्टैक्ट्स के SMS अपलोड नहीं करते, कॉल ऑडियो रिकॉर्ड नहीं करते, पूरे ईमेल स्टोर नहीं करते और लाइव कॉलर लोकेशन का दावा नहीं करते।"
+              : "We process only what you paste or explicitly allow. We never upload messages from saved contacts, never record call audio, never store full email bodies, and never claim to know a caller's live location."}
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-fg">
-            {hi ? "2. मास्किंग और सुरक्षा" : "2. Masking & security controls"}
+          <h2 className="font-heading text-base font-semibold text-fg">
+            {hi ? "2. संवेदनशील जानकारी की सुरक्षा" : "2. Masking sensitive details"}
           </h2>
           <p>
             {hi
-              ? "किसी भी AI मॉडल या एनालिस्ट डैशबोर्ड पर भेजने से पहले OTP, कार्ड नंबर, बैंक खाता नंबर, आधार और PAN नंबर मास्क कर दिए जाते हैं। OAuth टोकन, विश्वसनीय कॉन्टैक्ट नंबर और ट्रांज़ैक्शन ID एन्क्रिप्टेड रूप में संग्रहित किए जाते हैं।"
-              : "OTPs, card numbers, bank account numbers, Aadhaar, and PAN are masked before any AI call or analyst display. Sensitive fields (Gmail OAuth tokens, trusted contact numbers, transaction IDs) are encrypted at rest."}
+              ? "विश्लेषण से पहले OTP, कार्ड नंबर, बैंक खाता नंबर, आधार और PAN जैसे मान छिपा दिए जाते हैं। कनेक्ट किए गए टोकन और विश्वसनीय कॉन्टैक्ट नंबर एन्क्रिप्टेड रूप में रखे जाते हैं।"
+              : "Values like OTPs, card numbers, account numbers, Aadhaar, and PAN are masked before analysis. Connected tokens and trusted contact phone numbers are stored encrypted."}
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-fg">
-            {hi ? "3. सहमति वापस लेना और डेटा मिटाना" : "3. Consent withdrawal & erasure"}
+          <h2 className="font-heading text-base font-semibold text-fg">
+            {hi ? "3. नियंत्रण और डेटा हटाना" : "3. Your controls and deletion"}
           </h2>
           <p>
             {hi
-              ? "आप सेटिंग्स पेज से कभी भी किसी भी सहमति को वापस ले सकते हैं, Gmail को डिस्कनेक्ट कर सकते हैं (टोकन निरस्त करके), या अपना पूरा डेटा मिटाने का अनुरोध कर सकते हैं।"
-              : "You may withdraw any consent, disconnect Gmail (revoking the OAuth token), or erase all stored personal data at any time from Settings. Data is also scheduled for automatic deletion after the configured retention period (default: 90 days)."}
+              ? "आप सेटिंग्स पेज से कभी भी अपनी अनुमतियाँ बदल सकते हैं, Gmail डिस्कनेक्ट कर सकते हैं या अपना सभी सहेजा गया डेटा हटा सकते हैं।"
+              : "You can change permissions, disconnect Gmail, or delete all stored personal data anytime from Settings."}
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-fg">
-            {hi ? "4. महत्वपूर्ण अस्वीकरण" : "4. Important disclaimer"}
+          <h2 className="font-heading text-base font-semibold text-fg">
+            {hi ? "4. महत्वपूर्ण सीमाएँ" : "4. Important note"}
           </h2>
           <p>
             {hi
-              ? "FraudLens कभी यह दावा नहीं करता कि कोई संदेश या लिंक “100% सुरक्षित” है, और यह सीधे सरकार को शिकायत सबमिट नहीं करता। यह प्रारंभिक कानूनी ड्राफ़्ट है — सार्वजनिक लॉन्च से पहले कानूनी समीक्षा आवश्यक होगी।"
-              : "FraudLens never guarantees a message or link is “100% safe”, and does not file complaints directly with cybercrime.gov.in. This notice is a working product draft and should receive formal legal review before public launch."}
+              ? "कोई भी जाँच सुरक्षा की पूरी गारंटी नहीं दे सकती। अगर पैसे चले गए हैं, तो तुरंत 1930 पर कॉल करें और cybercrime.gov.in पर आधिकारिक शिकायत दर्ज करें।"
+              : "No check can guarantee safety. If money has left your account, call 1930 right away and file an official complaint at cybercrime.gov.in."}
           </p>
         </section>
       </div>

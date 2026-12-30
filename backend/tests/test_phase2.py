@@ -127,12 +127,12 @@ def test_message_scan_anonymous_preview_masks_and_falls_back_cleanly(client: Tes
     assert "100% safe" not in body["action_en"].lower()
 
 
-def test_authenticated_scan_history_credits_dedupe_and_daily_cap(client: TestClient) -> None:
+def test_authenticated_scan_history_and_quick_questions(client: TestClient) -> None:
     headers = _auth("uid-phase2-user")
 
-    # History & credits require auth
+    # History requires auth; removed credits route returns 404
     assert client.get("/api/v1/scans").status_code == 401
-    assert client.get("/api/v1/credits/summary").status_code == 401
+    assert client.get("/api/v1/credits/summary", headers=headers).status_code == 404
 
     # Persisted scan
     scan = client.post(
@@ -150,7 +150,7 @@ def test_authenticated_scan_history_credits_dedupe_and_daily_cap(client: TestCli
     assert hist.status_code == 200
     assert any(item["id"] == scan_id for item in hist.json())
 
-    # First answer awards 10 points (whatever the answer!)
+    # Answering quick questions returns caution level without points/rewards
     q1 = client.post(
         "/api/v1/scans/questions",
         json={
@@ -164,9 +164,9 @@ def test_authenticated_scan_history_credits_dedupe_and_daily_cap(client: TestCli
         headers=headers,
     )
     assert q1.status_code == 200
-    assert q1.json()["points_awarded"] == 10
+    assert "points_awarded" not in q1.json()
+    assert q1.json()["caution_level"] == "low"
 
-    # Answering again for the SAME unique link awards 0 points
     q2 = client.post(
         "/api/v1/scans/questions",
         json={
@@ -180,26 +180,7 @@ def test_authenticated_scan_history_credits_dedupe_and_daily_cap(client: TestCli
         headers=headers,
     )
     assert q2.status_code == 200
-    assert q2.json()["points_awarded"] == 0
     assert q2.json()["caution_level"] == "high"
-
-    # Daily limit (50 pts = 5 unique links) enforced
-    for i in range(6):
-        client.post(
-            "/api/v1/scans/questions",
-            json={
-                "link_url": f"https://example.com/test-unique-{i}",
-                "base_risk_score": 10,
-                "promised_reward_job_refund": False,
-                "asked_pay_or_otp": False,
-                "rushed_or_threatened": False,
-            },
-            headers=headers,
-        )
-    summary = client.get("/api/v1/credits/summary", headers=headers).json()
-    assert summary["earned_today"] == 50
-    assert summary["total_points"] == 50
-    assert "no cash" in summary["no_cash_value_notice"].lower()
 
 
 def test_sms_consent_denied_blocks_android_sms_scan(client: TestClient) -> None:

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { PhoneCall, Search, ShieldAlert } from "lucide-react";
 import { useLang } from "@/components/providers";
 import { API_BASE_URL, type RiskLevel } from "@/lib/api";
-import { PageHeader, PhaseBanner, SeverityBadge } from "@/components/ui";
+import { PageHeader, SeverityBadge } from "@/components/ui";
 
 interface CallLookupOut {
   number_e164: string;
@@ -36,7 +36,7 @@ interface OfflineCacheOut {
 export default function CallFlagsPage() {
   const { lang } = useLang();
   const hi = lang === "hi";
-  const [query, setQuery] = useState("+919999900001");
+  const [query, setQuery] = useState("");
   const [lookup, setLookup] = useState<CallLookupOut | null>(null);
   const [cache, setCache] = useState<OfflineCacheOut | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,31 +56,31 @@ export default function CallFlagsPage() {
     setError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/calls/lookup?number=${encodeURIComponent(query.trim())}`);
-      if (!res.ok) throw new Error(`API ${res.status}`);
+      if (!res.ok) throw new Error("Lookup failed");
       setLookup((await res.json()) as CallLookupOut);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Lookup failed.");
+    } catch {
+      setError(hi ? "यह नंबर अभी जाँचा नहीं जा सका।" : "Could not check this number right now.");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl space-y-6 px-6 py-12 lg:px-8">
       <PageHeader
-        eyebrow="Android CallScreeningService · Live Lookup API"
-        title={hi ? "स्कैम कॉल फ़्लैग" : "Scam Call Flags"}
+        eyebrow={hi ? "नंबर सुरक्षा" : "Number Lookup"}
+        title={hi ? "स्कैम कॉल फ़्लैग" : "Call Flags"}
         subtitle={
           hi
-            ? "रिपोर्ट किए गए स्कैम नंबर और प्रीफ़िक्स की जाँच। हम केवल रिपोर्ट किए गए क्षेत्र दिखाते हैं — कभी भी कॉलर की लाइव लोकेशन नहीं।"
-            : "Check reported scam numbers and spam prefixes. Reported regions only — never live caller location. Zero call audio recording."
+            ? "वापस कॉल करने से पहले अनजान नंबर की जाँच करें। हम केवल रिपोर्ट किए गए क्षेत्र दिखाते हैं, कॉलर की लाइव लोकेशन नहीं।"
+            : "Check unfamiliar phone numbers before calling back. We only show reported regions, never a caller's live location."
         }
       />
 
-      {/* Live Number Lookup */}
+      {/* Number Lookup */}
       <form onSubmit={handleLookup} className="fl-card space-y-4 p-6">
-        <label htmlFor="call-lookup-input" className="text-sm font-semibold text-fg">
-          {hi ? "फ़ोन नंबर जांचें (उदाहरण: DEMO नंबर +919999900001)" : "Look up a phone number (try DEMO number +919999900001)"}
+        <label htmlFor="call-lookup-input" className="text-sm font-medium text-fg">
+          {hi ? "फ़ोन नंबर दर्ज करें" : "Enter a phone number"}
         </label>
         <div className="flex flex-col gap-3 sm:flex-row">
           <input
@@ -88,16 +88,16 @@ export default function CallFlagsPage() {
             type="tel"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="+91..."
-            className="fl-focus-ring h-12 flex-1 rounded-full border border-border bg-bg px-4 text-sm text-fg"
+            placeholder="+91 98XXXXXXXX"
+            className="fl-focus-ring h-11 flex-1 rounded-lg border border-border bg-bg px-4 text-sm text-fg placeholder:text-fg-muted"
           />
           <button
             type="submit"
-            disabled={busy}
-            className="fl-focus-ring inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover"
+            disabled={busy || !query.trim()}
+            className="fl-focus-ring inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
-            <span>{busy ? (hi ? "जाँच जारी…" : "Checking…") : hi ? "नंबर जांचें" : "Check number"}</span>
+            <span>{busy ? (hi ? "जाँच जारी…" : "Checking…") : hi ? "जाँचें" : "Check"}</span>
           </button>
         </div>
         {error ? <p className="text-xs text-red-400">{error}</p> : null}
@@ -106,9 +106,9 @@ export default function CallFlagsPage() {
           <div className="space-y-3 rounded-xl border border-border-strong bg-bg p-4">
             <div className="flex flex-wrap items-center gap-2">
               <SeverityBadge level={lookup.risk_level} />
-              <span className="text-sm font-bold text-fg">{lookup.risk_score}/100</span>
+              <span className="text-sm font-semibold text-fg">{lookup.risk_score}/100</span>
               {lookup.is_demo ? (
-                <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-500">
+                <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-500">
                   DEMO
                 </span>
               ) : null}
@@ -127,57 +127,63 @@ export default function CallFlagsPage() {
                 </li>
               ))}
             </ul>
-            <p className="text-[11px] text-fg-muted">{lookup.region_disclaimer}</p>
+            <p className="text-[11px] text-fg-muted">
+              {hi
+                ? "कोई भी जाँच सुरक्षा की पूरी गारंटी नहीं दे सकती। हम कॉल ऑडियो रिकॉर्ड नहीं करते।"
+                : "No check can guarantee safety. FraudLens never records call audio."}
+            </p>
           </div>
         ) : null}
       </form>
 
-      {/* Offline Cache Preview */}
+      {/* Reported Numbers List */}
       {cache ? (
         <section className="fl-card space-y-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+            <h2 className="flex items-center gap-2 font-heading text-base font-semibold text-fg">
               <PhoneCall className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>{hi ? "Android ऑफ़लाइन कैश स्नैपशॉट" : "Android Offline Cache Snapshot"}</span>
+              <span>{hi ? "फ़्लैग किए गए नंबर" : "Reported Numbers"}</span>
             </h2>
-            <span className="text-xs text-fg-muted">
-              {hi ? "फ़्लैग प्रीफ़िक्स:" : "Flagged prefixes:"} {cache.flagged_prefixes.join(", ")}
-            </span>
+            {cache.flagged_prefixes.length > 0 ? (
+              <span className="text-xs text-fg-muted">
+                {hi ? "जोखिम प्रीफ़िक्स:" : "Flagged prefixes:"} {cache.flagged_prefixes.join(", ")}
+              </span>
+            ) : null}
           </div>
-          <div className="divide-y divide-border">
-            {cache.numbers.map((n) => (
-              <div key={n.number_e164} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm font-semibold text-fg">{n.number_e164}</span>
-                    {n.is_demo ? (
-                      <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-500">
-                        DEMO
-                      </span>
-                    ) : null}
+          {cache.numbers.length === 0 ? (
+            <p className="text-sm text-fg-muted">
+              {hi ? "अभी कोई नंबर सूचीबद्ध नहीं है।" : "No flagged numbers listed yet."}
+            </p>
+          ) : (
+            <div className="divide-y divide-border">
+              {cache.numbers.map((n) => (
+                <div key={n.number_e164} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-sm font-medium text-fg">{n.number_e164}</span>
+                      {n.is_demo ? (
+                        <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-500">
+                          DEMO
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-xs text-fg-muted">
+                      {n.region_reported ?? (hi ? "कोई क्षेत्र रिपोर्ट नहीं" : "No region reported")}
+                    </p>
                   </div>
-                  <p className="text-xs text-fg-muted">{n.region_reported ?? "No region reported"}</p>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-fg-muted">
+                      {n.report_count} {hi ? "रिपोर्ट" : "reports"}
+                    </span>
+                    <SeverityBadge level={n.risk_level} />
+                  </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-fg-muted">{n.report_count} reports</span>
-                  <SeverityBadge level={n.risk_level} />
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
           <p className="text-[11px] text-fg-muted">{cache.demo_note}</p>
         </section>
       ) : null}
-
-      <PhaseBanner
-        phase="Phase 3 Android App"
-        title={hi ? "लाइव कॉल स्क्रीनिंग के लिए Android साथी ऐप (d:\\fraudlens\\android)" : "Real call screening runs in the Android app (d:\\fraudlens\\android)"}
-        description={
-          hi
-            ? "ब्राउज़र लाइव फ़ोन कॉल को स्क्रीन नहीं कर सकता। Android Studio से USB पर ऐप इंस्टॉल करें और कॉल टैब में ऑफ़लाइन कैश सिंक करें।"
-            : "Web browsers cannot intercept live phone calls. Open d:\\fraudlens\\android in Android Studio, install over USB on an Android 10+ phone, and grant Call Screening + SMS consent."
-        }
-      />
     </div>
   );
 }

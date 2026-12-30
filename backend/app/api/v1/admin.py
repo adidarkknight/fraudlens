@@ -19,9 +19,9 @@ router = APIRouter(prefix="/audit-logs", tags=["Analyst & Admin"], dependencies=
 admin_router = APIRouter(prefix="/admin", tags=["Admin"], dependencies=[Depends(enforce_rate_limit)])
 
 
-@router.get("", response_model=list[AuditLogOut], summary="View audit log (analyst/admin only)")
+@router.get("", response_model=list[AuditLogOut], summary="View audit log (admin only)")
 def list_audit_logs(
-    _actor: Annotated[User, Depends(require_roles(UserRole.ANALYST, UserRole.ADMIN))],
+    _actor: Annotated[User, Depends(require_roles(UserRole.ADMIN))],
     db: Annotated[Session, Depends(get_db)],
     limit: int = Query(default=50, ge=1, le=200),
 ) -> list[AuditLogOut]:
@@ -147,7 +147,7 @@ async def admin_refresh_news(
     admin_user: Annotated[User, Depends(require_roles(UserRole.ADMIN))],
     db: Annotated[Session, Depends(get_db)],
 ) -> dict:
-    summary = await refresh_news_from_rss(db, max_per_feed=5)
+    summary = await refresh_news_from_rss(db, max_per_feed=8)
     db.add(
         AuditLog(
             id=str(uuid.uuid4()),

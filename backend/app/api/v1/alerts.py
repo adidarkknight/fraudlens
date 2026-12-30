@@ -86,9 +86,9 @@ def _to_out(a: Alert) -> AlertOut:
     )
 
 
-@router.get("", response_model=list[AlertOut], summary="List masked fraud alerts (analyst/admin only)")
+@router.get("", response_model=list[AlertOut], summary="List masked fraud alerts (admin only)")
 def list_alerts(
-    _actor: Annotated[User, Depends(require_roles(UserRole.ANALYST, UserRole.ADMIN))],
+    _actor: Annotated[User, Depends(require_roles(UserRole.ADMIN))],
     db: Annotated[Session, Depends(get_db)],
     severity: Optional[AlertSeverity] = None,
     status_filter: Optional[AlertStatus] = Query(default=None, alias="status"),
@@ -108,9 +108,9 @@ def list_alerts(
     return [_to_out(r) for r in rows]
 
 
-@router.get("/stats", response_model=AlertStatsOut, summary="Alert severity/status/type trends (analyst/admin only)")
+@router.get("/stats", response_model=AlertStatsOut, summary="Alert severity/status/type trends (admin only)")
 def get_alert_stats(
-    _actor: Annotated[User, Depends(require_roles(UserRole.ANALYST, UserRole.ADMIN))],
+    _actor: Annotated[User, Depends(require_roles(UserRole.ADMIN))],
     db: Annotated[Session, Depends(get_db)],
 ) -> AlertStatsOut:
     ensure_demo_alerts(db)
@@ -134,11 +134,11 @@ def get_alert_stats(
     )
 
 
-@router.patch("/{alert_id}", response_model=AlertOut, summary="Assign or update alert status with audit log")
+@router.patch("/{alert_id}", response_model=AlertOut, summary="Assign or update alert status with audit log (admin only)")
 async def update_alert(
     alert_id: str,
     payload: AlertUpdateIn,
-    actor: Annotated[User, Depends(require_roles(UserRole.ANALYST, UserRole.ADMIN))],
+    actor: Annotated[User, Depends(require_roles(UserRole.ADMIN))],
     db: Annotated[Session, Depends(get_db)],
 ) -> AlertOut:
     alert = db.query(Alert).filter(Alert.id == alert_id).first()

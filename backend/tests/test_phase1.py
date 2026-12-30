@@ -59,11 +59,17 @@ def test_user_profile_preferences_and_default_consents(client: TestClient) -> No
     assert data["role"] == "user"
     assert data["email_masked"] == "c***n@example.in"
 
-    # Update preferences
-    pref = client.patch("/api/v1/me/preferences", json={"lang": "hi", "theme": "dark"}, headers=headers)
+    # Update preferences including profile fields
+    pref = client.patch(
+        "/api/v1/me/preferences",
+        json={"lang": "hi", "theme": "dark", "display_name": "Aarav Verma", "city": "Mumbai"},
+        headers=headers,
+    )
     assert pref.status_code == 200
     assert pref.json()["lang"] == "hi"
     assert pref.json()["theme"] == "dark"
+    assert pref.json()["display_name"] == "Aarav Verma"
+    assert pref.json()["city"] == "Mumbai"
 
     # Default consents: sms_unknown_check starts as 'ask', others 'denied'
     consents = client.get("/api/v1/consents", headers=headers)
@@ -88,15 +94,18 @@ def test_rbac_blocks_user_from_analyst_and_admin(client: TestClient) -> None:
     analyst_h = _auth_headers("uid-analyst", "analyst")
     admin_h = _auth_headers("uid-admin", "admin")
 
-    # Audit logs: analyst & admin allowed, user denied
+    # Audit logs: admin only (user & analyst denied)
     assert client.get("/api/v1/audit-logs", headers=user_h).status_code == 403
-    assert client.get("/api/v1/audit-logs", headers=analyst_h).status_code == 200
+    assert client.get("/api/v1/audit-logs", headers=analyst_h).status_code == 403
     assert client.get("/api/v1/audit-logs", headers=admin_h).status_code == 200
 
     # Admin check: admin only
     assert client.get("/api/v1/audit-logs/admin-check", headers=user_h).status_code == 403
     assert client.get("/api/v1/audit-logs/admin-check", headers=analyst_h).status_code == 403
     assert client.get("/api/v1/audit-logs/admin-check", headers=admin_h).status_code == 200
+
+    # Credits/Rewards removed completely
+    assert client.get("/api/v1/credits/summary", headers=user_h).status_code == 404
 
 
 def test_dpdp_data_erasure(client: TestClient) -> None:

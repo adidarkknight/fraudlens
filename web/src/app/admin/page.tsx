@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useAuth, useLang } from "@/components/providers";
-import { API_BASE_URL, fetchHealth, type HealthResponse, type RiskLevel } from "@/lib/api";
-import { PageHeader, PhaseBanner, SeverityBadge } from "@/components/ui";
+import { API_BASE_URL, type RiskLevel } from "@/lib/api";
+import { PageHeader, SeverityBadge } from "@/components/ui";
 
 interface AdminNumber {
   id: string;
@@ -16,17 +17,10 @@ interface AdminNumber {
   is_demo: boolean;
 }
 
-interface MeProfile {
-  role: string;
-  email_masked: string | null;
-}
-
 export default function AdminPage() {
   const { lang } = useLang();
-  const { user, getIdToken } = useAuth();
+  const { user, isAdmin, loading: authLoading, getIdToken } = useAuth();
   const hi = lang === "hi";
-  const [health, setHealth] = useState<HealthResponse | null | "loading">("loading");
-  const [profile, setProfile] = useState<MeProfile | null>(null);
   const [numbers, setNumbers] = useState<AdminNumber[]>([]);
   const [newNumber, setNewNumber] = useState("");
   const [newRegion, setNewRegion] = useState("");
@@ -34,40 +28,26 @@ export default function AdminPage() {
   const [adminMsg, setAdminMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const loadAdminData = useCallback(async () => {
-    if (!user) {
-      setProfile(null);
+  const loadNumbers = useCallback(async () => {
+    if (!user || !isAdmin) {
       setNumbers([]);
       return;
     }
     const token = await getIdToken();
     if (!token) return;
-    const headers = { Authorization: `Bearer ${token}` };
     try {
-      const meRes = await fetch(`${API_BASE_URL}/me`, { headers });
-      if (meRes.ok) {
-        const me = (await meRes.json()) as MeProfile;
-        setProfile(me);
-        if (me.role === "admin") {
-          const nRes = await fetch(`${API_BASE_URL}/admin/numbers`, { headers });
-          if (nRes.ok) setNumbers((await nRes.json()) as AdminNumber[]);
-        }
-      }
+      const nRes = await fetch(`${API_BASE_URL}/admin/numbers`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (nRes.ok) setNumbers((await nRes.json()) as AdminNumber[]);
     } catch {
       // handled silently
     }
-  }, [user, getIdToken]);
+  }, [user, isAdmin, getIdToken]);
 
   useEffect(() => {
-    let active = true;
-    void fetchHealth().then((d) => {
-      if (active) setHealth(d);
-    });
-    void loadAdminData();
-    return () => {
-      active = false;
-    };
-  }, [loadAdminData]);
+    void loadNumbers();
+  }, [loadNumbers]);
 
   const handleAddNumber = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,13 +69,13 @@ export default function AdminPage() {
           tags: ["admin_flagged"],
         }),
       });
-      if (!res.ok) throw new Error(`API ${res.status}`);
+      if (!res.ok) throw new Error("Failed");
       setNewNumber("");
       setNewRegion("");
-      setAdminMsg("Flagged number saved to Supabase.");
-      await loadAdminData();
-    } catch (err) {
-      setAdminMsg(err instanceof Error ? err.message : "Failed to save number.");
+      setAdminMsg(hi ? "नंबर सहेज लिया गया।" : "Flagged number saved.");
+      await loadNumbers();
+    } catch {
+      setAdminMsg(hi ? "नंबर सहेजा नहीं जा सका।" : "Could not save number.");
     } finally {
       setBusy(false);
     }
@@ -110,7 +90,7 @@ export default function AdminPage() {
     });
     if (res.ok) {
       setNumbers((prev) => prev.filter((n) => n.id !== id));
-      setAdminMsg("Number removed.");
+      setAdminMsg(hi ? "नंबर हटा दिया गया।" : "Number removed.");
     }
   };
 
@@ -123,87 +103,83 @@ export default function AdminPage() {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error(`API ${res.status}`);
-      const d = (await res.json()) as { added: number; sources_checked: string[] };
-      setAdminMsg(`RSS refresh complete: +${d.added} new article(s) from ${d.sources_checked.join(", ")}.`);
-    } catch (err) {
-      setAdminMsg(err instanceof Error ? err.message : "RSS refresh failed.");
+      if (!res.ok) throw new Error("Failed");
+      const d = (await res.json()) as { added: number };
+      setAdminMsg(
+        hi
+          ? `समाचार फ़ीड अपडेट हो गया (+${d.added} नई खबरें)।`
+          : `News feed refreshed (+${d.added} new reports).`
+      );
+    } catch {
+      setAdminMsg(hi ? "समाचार रीफ़्रेश नहीं हो सका।" : "Could not refresh news feed.");
     } finally {
       setBusy(false);
     }
   };
 
-  const rows =
-    health && health !== "loading"
-      ? [
-          { name: "Database", value: health.integrations.database === "postgresql" ? "PostgreSQL (live)" : "SQLite dev fallback (set DATABASE_URL for Postgres)" },
-          { name: "Firebase Auth (Admin SDK)", value: health.integrations.firebase_auth ? "Configured" : "Not configured" },
-          { name: "Dev Auth Mode (local tests only)", value: health.integrations.dev_auth_mode ? "Enabled (non-prod only)" : "Disabled" },
-          { name: "Gemini API", value: health.integrations.gemini_ai ? "Configured" : "Not configured" },
-          { name: "Google Web Risk", value: health.integrations.web_risk ? "Configured" : "Not configured" },
-          { name: "Google Safe Browsing (non-commercial)", value: health.integrations.safe_browsing ? "Configured" : "Not configured" },
-          { name: "Gmail OAuth (gmail.readonly)", value: health.integrations.gmail_oauth ? "Configured" : "Not configured" },
-          { name: "News Portal (RSS feeds)", value: "Live RSS (The Hacker News, BleepingComputer, Krebs)" },
-        ]
-      : [];
+  if (authLoading) {
+    return (
+      <div className="mx-auto max-w-5xl px-6 py-12 text-sm text-fg-muted">
+        {hi ? "लोड हो रहा है…" : "Loading…"}
+      </div>
+    );
+  }
 
-  return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+  if (!user || !isAdmin) {
+    return (
+      <div className="mx-auto max-w-4xl space-y-6 px-6 py-12 lg:px-8">
         <PageHeader
-          eyebrow={hi ? "केवल एडमिन भूमिका" : "Admin Role Required"}
-          title={hi ? "एडमिन और एकीकरण स्थिति" : "Admin Console & Live Integration Status"}
+          eyebrow={hi ? "प्रतिबंधित" : "Restricted"}
+          title={hi ? "एडमिन पैनल" : "Admin Console"}
           subtitle={
             hi
-              ? "फ़्लैग किए गए नंबर, समाचार फ़ीड रीफ़्रेश और लाइव बैकएंड स्वास्थ्य एक स्थान पर।"
-              : "Manage flagged scam numbers, refresh RSS advisories, and inspect live backend status."
+              ? "यह पृष्ठ केवल एडमिन खातों के लिए उपलब्ध है।"
+              : "This page is restricted to administrator accounts."
           }
         />
-        {profile ? (
-          <span className="inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface-tint px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-primary">
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            <span>Role: {profile.role}</span>
-          </span>
-        ) : null}
-      </div>
-
-      {/* Live Backend Status */}
-      <section className="fl-card overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-4">
-          <h2 className="text-base font-semibold text-fg">
-            {hi ? "लाइव बैकएंड कॉन्फ़िगरेशन जाँच" : "Live Backend Integration Check"}
-          </h2>
-          {profile?.role === "admin" ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleRefreshNews()}
-              className="fl-focus-ring inline-flex h-10 items-center gap-2 rounded-full border border-border-strong bg-surface-tint px-4 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-fg disabled:opacity-50"
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{hi ? "RSS समाचार रीफ़्रेश करें" : "Refresh RSS News"}</span>
-            </button>
-          ) : null}
-        </div>
-        {health === "loading" ? (
-          <p className="p-6 text-sm text-fg-muted">{hi ? "बैकएंड से जानकारी ली जा रही है…" : "Checking backend API…"}</p>
-        ) : !health ? (
-          <p className="p-6 text-sm text-red-400">
-            {hi
-              ? "http://localhost:8000/api/v1/health से संपर्क नहीं हो सका।"
-              : "Could not reach http://localhost:8000/api/v1/health. Start the FastAPI server to inspect live status."}
+        <div className="fl-card flex flex-col items-start gap-4 p-6">
+          <p className="text-sm text-fg-muted">
+            {user
+              ? hi
+                ? "आपके खाते के पास एडमिन अनुमतियाँ नहीं हैं।"
+                : "Your account does not have administrator access."
+              : hi
+              ? "आगे बढ़ने के लिए एडमिन खाते से साइन इन करें।"
+              : "Sign in with an administrator account to continue."}
           </p>
-        ) : (
-          <dl className="divide-y divide-border">
-            {rows.map((r) => (
-              <div key={r.name} className="flex flex-col gap-1 px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <dt className="text-sm font-medium text-fg">{r.name}</dt>
-                <dd className="text-sm text-fg-muted">{r.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </section>
+          <Link
+            href={user ? "/" : "/signin"}
+            className="fl-focus-ring inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover"
+          >
+            {user ? (hi ? "होम पर जाएँ" : "Go home") : hi ? "साइन इन" : "Sign in"}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 px-6 py-12 lg:px-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <PageHeader
+          eyebrow={hi ? "प्रबंधन" : "Management"}
+          title={hi ? "एडमिन पैनल" : "Admin Console"}
+          subtitle={
+            hi
+              ? "फ़्लैग किए गए नंबर प्रबंधित करें और समाचार फ़ीड रीफ़्रेश करें।"
+              : "Manage flagged scam numbers and refresh Indian financial fraud news."
+          }
+        />
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void handleRefreshNews()}
+          className="fl-focus-ring inline-flex h-10 items-center gap-2 rounded-full border border-border-strong bg-surface-tint px-4 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-fg disabled:opacity-50"
+        >
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{hi ? "समाचार रीफ़्रेश करें" : "Refresh news"}</span>
+        </button>
+      </div>
 
       {adminMsg ? (
         <p role="status" className="fl-card border-border-strong px-4 py-3 text-xs font-medium text-primary">
@@ -211,83 +187,70 @@ export default function AdminPage() {
         </p>
       ) : null}
 
-      {/* Admin-only Flagged Numbers Manager */}
-      {profile?.role === "admin" ? (
-        <section className="fl-card space-y-4 p-6">
-          <h2 className="text-base font-semibold text-fg">
-            {hi ? "फ़्लैग किए गए स्कैम नंबर प्रबंधन" : "Manage Flagged Scam Numbers"}
-          </h2>
-          <form onSubmit={handleAddNumber} className="grid gap-3 sm:grid-cols-4">
-            <input
-              type="tel"
-              value={newNumber}
-              onChange={(e) => setNewNumber(e.target.value)}
-              placeholder="+919876543210"
-              required
-              className="fl-focus-ring h-11 rounded-xl border border-border bg-bg px-3 text-xs text-fg"
-            />
-            <select
-              value={newLevel}
-              onChange={(e) => setNewLevel(e.target.value as RiskLevel)}
-              className="fl-focus-ring h-11 rounded-xl border border-border bg-bg px-3 text-xs text-fg"
-            >
-              <option value="high">High Risk</option>
-              <option value="medium">Medium Risk</option>
-              <option value="low">Low Risk</option>
-            </select>
-            <input
-              type="text"
-              value={newRegion}
-              onChange={(e) => setNewRegion(e.target.value)}
-              placeholder="Reported region (optional)"
-              className="fl-focus-ring h-11 rounded-xl border border-border bg-bg px-3 text-xs text-fg"
-            />
-            <button
-              type="submit"
-              disabled={busy}
-              className="fl-focus-ring inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-xs font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>{hi ? "नंबर जोड़ें" : "Add / Update"}</span>
-            </button>
-          </form>
+      <section className="fl-card space-y-4 p-6">
+        <h2 className="font-heading text-base font-semibold text-fg">
+          {hi ? "फ़्लैग किए गए नंबर" : "Flagged scam numbers"}
+        </h2>
+        <form onSubmit={handleAddNumber} className="grid gap-3 sm:grid-cols-4">
+          <input
+            type="tel"
+            value={newNumber}
+            onChange={(e) => setNewNumber(e.target.value)}
+            placeholder="+91..."
+            required
+            className="fl-focus-ring h-11 rounded-lg border border-border bg-bg px-3 text-sm text-fg"
+          />
+          <select
+            value={newLevel}
+            onChange={(e) => setNewLevel(e.target.value as RiskLevel)}
+            className="fl-focus-ring h-11 rounded-lg border border-border bg-bg px-3 text-sm text-fg"
+          >
+            <option value="high">{hi ? "उच्च जोखिम" : "High Risk"}</option>
+            <option value="medium">{hi ? "मध्यम जोखिम" : "Medium Risk"}</option>
+            <option value="low">{hi ? "कम जोखिम" : "Low Risk"}</option>
+          </select>
+          <input
+            type="text"
+            value={newRegion}
+            onChange={(e) => setNewRegion(e.target.value)}
+            placeholder={hi ? "रिपोर्ट क्षेत्र (वैकल्पिक)" : "Reported region (optional)"}
+            className="fl-focus-ring h-11 rounded-lg border border-border bg-bg px-3 text-sm text-fg"
+          />
+          <button
+            type="submit"
+            disabled={busy}
+            className="fl-focus-ring inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>{hi ? "जोड़ें" : "Add / Update"}</span>
+          </button>
+        </form>
 
-          <div className="divide-y divide-border">
-            {numbers.map((n) => (
-              <div key={n.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-sm font-semibold text-fg">{n.number_e164}</span>
-                  <SeverityBadge level={n.risk_level} />
-                  {n.is_demo ? (
-                    <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-500">
-                      DEMO
-                    </span>
-                  ) : null}
-                  <span className="text-fg-muted">{n.region_reported ?? "—"}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void handleDeleteNumber(n.id)}
-                  aria-label={`Delete ${n.number_e164}`}
-                  className="fl-focus-ring inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-red-400 hover:bg-red-500/10"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
+        <div className="divide-y divide-border">
+          {numbers.map((n) => (
+            <div key={n.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-sm font-medium text-fg">{n.number_e164}</span>
+                <SeverityBadge level={n.risk_level} />
+                {n.is_demo ? (
+                  <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-500">
+                    DEMO
+                  </span>
+                ) : null}
+                <span className="text-fg-muted">{n.region_reported ?? "—"}</span>
               </div>
-            ))}
-          </div>
-        </section>
-      ) : (
-        <PhaseBanner
-          phase="Admin RBAC Live"
-          title={hi ? "प्रबंधन टूल देखने के लिए admin खाते से साइन इन करें" : "Sign in as an admin to manage flagged numbers & refresh RSS"}
-          description={
-            profile
-              ? `Signed in with role: ${profile.role}. Ask an administrator to elevate your account.`
-              : "Use the Sign in button in the top navigation bar."
-          }
-        />
-      )}
+              <button
+                type="button"
+                onClick={() => void handleDeleteNumber(n.id)}
+                aria-label={`Delete ${n.number_e164}`}
+                className="fl-focus-ring inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-red-400 hover:bg-red-500/10"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

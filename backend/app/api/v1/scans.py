@@ -5,7 +5,6 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -19,7 +18,6 @@ from app.models.entities import (
     Consent,
     ConsentScope,
     ConsentState,
-    CreditLedgerEntry,
     LinkQuestionAnswer,
     LinkRecord,
     RiskLevel,
@@ -45,9 +43,6 @@ from app.services.masking import mask_sensitive_data
 from app.services.risk_engine import assess_risk, score_to_level
 
 router = APIRouter(prefix="/scans", tags=["Scans & Risk Engine"], dependencies=[Depends(enforce_rate_limit)])
-
-POINTS_PER_UNIQUE_LINK = 10
-DAILY_CREDIT_LIMIT = 50
 
 
 def _upsert_link_record(db: Session, lr: LinkInspectionResult) -> None:
@@ -311,7 +306,7 @@ async def scan_link(
     )
 
 
-@router.post("/questions", response_model=QuickQuestionsOut, summary="Evaluate 3 yes/no safety questions and award non-cash credits once per unique link")
+@router.post("/questions", response_model=QuickQuestionsOut, summary="Evaluate 3 yes/no safety questions for a message or link")
 def submit_quick_questions(
     payload: QuickQuestionsIn,
     current_user: Annotated[User | None, Depends(get_optional_user)],
@@ -344,74 +339,29 @@ def submit_quick_questions(
     else:
         title_en = "Lower warning signals — stay alert"
         title_hi = "कम चेतावनी संकेत — फिर भी सतर्क रहें"
-        msg_en = "You answered No to the common scam lures and the score is in the Low band. Still, no check can guarantee a link is 100% safe — stay alert."
-        msg_hi = "कम जोखिम संकेत मिले हैं, लेकिन कोई भी जाँच 100% सुरक्षा की गारंटी नहीं दे सकती — सतर्क रहें।"
+        msg_en = "Few warning signs were reported here. Still, no check can guarantee safety — stay alert with unexpected payment requests."
+        msg_hi = "कम जोखिम संकेत मिले हैं, लेकिन कोई भी जाँच पूर्ण सुरक्षा की गारंटी नहीं दे सकती — सतर्क रहें।"
 
-    points_awarded = 0
-    credit_note = "Sign in to earn non-cash awareness points once per unique link (no cash value)."
     requires_sign_in = current_user is None
-
-    if current_user is not None:
-        link_basis = (payload.link_url or payload.scan_id or "manual-check").strip().lower()
-        link_hash = sha256_hex(link_basis)
-
-        # Save answers when tied to a valid owned scan
-        if payload.scan_id:
-            owned = db.query(Scan).filter(Scan.id == payload.scan_id, Scan.user_id == current_user.id).first()
-            if owned:
-                db.add(
-                    LinkQuestionAnswer(
-                        id=str(uuid.uuid4()),
-                        user_id=current_user.id,
-                        scan_id=owned.id,
-                        link_hash=link_hash,
-                        answers={
-                            "promised_reward_job_refund": payload.promised_reward_job_refund,
-                            "asked_pay_or_otp": payload.asked_pay_or_otp,
-                            "rushed_or_threatened": payload.rushed_or_threatened,
-                        },
-                        caution_level=caution,
-                    )
+    if current_user is not None and payload.scan_id:
+        owned = db.query(Scan).filter(Scan.id == payload.scan_id, Scan.user_id == current_user.id).first()
+        if owned:
+            link_basis = (payload.link_url or payload.scan_id or "manual-check").strip().lower()
+            db.add(
+                LinkQuestionAnswer(
+                    id=str(uuid.uuid4()),
+                    user_id=current_user.id,
+                    scan_id=owned.id,
+                    link_hash=sha256_hex(link_basis),
+                    answers={
+                        "promised_reward_job_refund": payload.promised_reward_job_refund,
+                        "asked_pay_or_otp": payload.asked_pay_or_otp,
+                        "rushed_or_threatened": payload.rushed_or_threatened,
+                    },
+                    caution_level=caution,
                 )
-
-        # Check deduplication (once per unique link per user)
-        already = (
-            db.query(CreditLedgerEntry)
-            .filter(
-                CreditLedgerEntry.user_id == current_user.id,
-                CreditLedgerEntry.unique_link_hash == link_hash,
             )
-            .first()
-        )
-        if already:
-            credit_note = "Points were already awarded for this unique link."
-        else:
-            start_of_day = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-            earned_today = (
-                db.query(func.coalesce(func.sum(CreditLedgerEntry.points), 0))
-                .filter(
-                    CreditLedgerEntry.user_id == current_user.id,
-                    CreditLedgerEntry.created_at >= start_of_day,
-                )
-                .scalar()
-                or 0
-            )
-            if earned_today >= DAILY_CREDIT_LIMIT:
-                credit_note = f"Daily credit limit ({DAILY_CREDIT_LIMIT} pts) reached. Try again tomorrow."
-            else:
-                award = min(POINTS_PER_UNIQUE_LINK, DAILY_CREDIT_LIMIT - int(earned_today))
-                db.add(
-                    CreditLedgerEntry(
-                        id=str(uuid.uuid4()),
-                        user_id=current_user.id,
-                        unique_link_hash=link_hash,
-                        points=award,
-                        reason="Completed safety check questions (no cash value)",
-                    )
-                )
-                points_awarded = award
-                credit_note = f"+{award} awareness point(s) awarded (no cash value)."
-        db.commit()
+            db.commit()
 
     return QuickQuestionsOut(
         caution_level=caution,
@@ -420,8 +370,6 @@ def submit_quick_questions(
         title_hi=title_hi,
         message_en=msg_en,
         message_hi=msg_hi,
-        points_awarded=points_awarded,
-        credit_note=credit_note,
         requires_sign_in_to_save=requires_sign_in,
     )
 

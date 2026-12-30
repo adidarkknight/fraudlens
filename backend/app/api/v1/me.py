@@ -14,7 +14,6 @@ from app.models.entities import (
     AuditLog,
     CallEvent,
     Consent,
-    CreditLedgerEntry,
     FcmToken,
     GmailConnection,
     IncidentReport,
@@ -39,6 +38,8 @@ def read_me(current_user: Annotated[User, Depends(get_current_user)]) -> UserOut
         id=current_user.id,
         email_masked=current_user.email_masked,
         phone_masked=current_user.phone_masked,
+        display_name=current_user.display_name,
+        city=current_user.city,
         role=current_user.role,
         lang=current_user.lang,
         theme=current_user.theme,
@@ -46,7 +47,7 @@ def read_me(current_user: Annotated[User, Depends(get_current_user)]) -> UserOut
     )
 
 
-@router.patch("/preferences", response_model=UserOut, summary="Update language and theme preferences")
+@router.patch("/preferences", response_model=UserOut, summary="Update profile, language, and theme preferences")
 def update_preferences(
     payload: PreferencesUpdate,
     current_user: Annotated[User, Depends(get_current_user)],
@@ -56,6 +57,10 @@ def update_preferences(
         current_user.lang = payload.lang
     if payload.theme is not None:
         current_user.theme = payload.theme
+    if payload.display_name is not None:
+        current_user.display_name = payload.display_name.strip()
+    if payload.city is not None:
+        current_user.city = payload.city.strip() or None
     current_user.updated_at = datetime.now(timezone.utc)
     db.add(
         AuditLog(
@@ -107,7 +112,6 @@ def delete_my_data(
     user_id = current_user.id
     # Remove user-owned personal records; Gmail OAuth token revocation hook runs in Phase 4.
     db.query(LinkQuestionAnswer).filter(LinkQuestionAnswer.user_id == user_id).delete()
-    db.query(CreditLedgerEntry).filter(CreditLedgerEntry.user_id == user_id).delete()
     db.query(CallEvent).filter(CallEvent.user_id == user_id).delete()
     db.query(IncidentReport).filter(IncidentReport.user_id == user_id).delete()
     db.query(TrustedContact).filter(TrustedContact.user_id == user_id).delete()
@@ -118,6 +122,8 @@ def delete_my_data(
 
     current_user.email_masked = None
     current_user.email_encrypted = None
+    current_user.display_name = None
+    current_user.city = None
     current_user.phone_masked = None
     current_user.phone_encrypted = None
     current_user.deleted_at = datetime.now(timezone.utc)

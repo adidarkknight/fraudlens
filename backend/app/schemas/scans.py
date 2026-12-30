@@ -93,25 +93,7 @@ class QuickQuestionsOut(BaseModel):
     title_hi: str
     message_en: str
     message_hi: str
-    points_awarded: int
-    credit_note: str
     requires_sign_in_to_save: bool
-
-
-class CreditEntryOut(BaseModel):
-    id: str
-    points: int
-    reason: str
-    unique_link_hash: str
-    created_at: datetime
-
-
-class CreditSummaryOut(BaseModel):
-    total_points: int
-    earned_today: int
-    daily_limit: int
-    no_cash_value_notice: str
-    history: list[CreditEntryOut]
 
 
 class AssistantAskIn(BaseModel):

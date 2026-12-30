@@ -5,33 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { Link2, Mail, MessageSquareText, SearchCheck } from "lucide-react";
 import { useAuth, useLang } from "@/components/providers";
 import { scanLink, scanMessage, type ScanResultOut } from "@/lib/api";
-import { PageHeader, SeverityBadge } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import { ScanResultPanel } from "@/components/scan-result-panel";
 import { GmailPanel } from "@/components/gmail-panel";
-
-// Strictly harmless test examples (no live malicious domains)
-const TEST_EXAMPLES = [
-  {
-    labelEn: "Harmless KYC phishing test",
-    labelHi: "हानिरहित KYC फ़िशिंग उदाहरण",
-    mode: "message" as const,
-    value:
-      "URGENT: Your SBI KYC has expired! Share OTP 482910 or visit https://example.com/sbi-kyc-update to avoid account block within 24 hours.",
-  },
-  {
-    labelEn: "Harmless Hindi reward test",
-    labelHi: "हानिरहित हिंदी इनाम उदाहरण",
-    mode: "message" as const,
-    value:
-      "तुरंत! आपको ₹50,000 कैशबैक लॉटरी मिली है। क्लेम करने के लिए demo@okaxis पर अभी भुगतान करें या https://example.org/reward पर जाएं।",
-  },
-  {
-    labelEn: "Harmless normal link",
-    labelHi: "सामान्य हानिरहित लिंक",
-    mode: "link" as const,
-    value: "https://example.com",
-  },
-];
 
 function ScanWorkspace() {
   const { lang } = useLang();
@@ -60,12 +36,18 @@ function ScanWorkspace() {
             : await scanMessage(cleaned, lang, token);
         setResult(out);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Scan failed. Ensure the backend is running.");
+        setError(
+          err instanceof Error
+            ? err.message
+            : hi
+            ? "जाँच पूरी नहीं हो सकी। कृपया थोड़ी देर बाद फिर प्रयास करें।"
+            : "Could not complete this check. Please try again shortly."
+        );
       } finally {
         setBusy(false);
       }
     },
-    [getIdToken, lang]
+    [getIdToken, lang, hi]
   );
 
   useEffect(() => {
@@ -73,6 +55,9 @@ function ScanWorkspace() {
     if (tabParam === "gmail") {
       setMode("gmail");
       return;
+    }
+    if (tabParam === "link") {
+      setMode("link");
     }
     const q = searchParams.get("q");
     if (q) {
@@ -82,7 +67,6 @@ function ScanWorkspace() {
       setMode(inferredMode);
       void runScan(q, inferredMode);
     }
-    // Run once on initial query arrival
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -93,149 +77,110 @@ function ScanWorkspace() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl space-y-6 px-6 py-12 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "लाइव स्कैन केंद्र" : "Live Scan Center"}
-        title={hi ? "संदेश या लिंक की जाँच करें" : "Check a Message or Link"}
+        eyebrow={hi ? "स्कैन केंद्र" : "Scan Center"}
+        title={hi ? "संदेश, लिंक या ईमेल की जाँच करें" : "Check a message, link, or email"}
         subtitle={
           hi
-            ? "संवेदनशील मान (OTP, कार्ड, खाता, आधार, PAN) AI को भेजने से पहले मास्क किए जाते हैं। संदिग्ध लिंक कभी भी आपके डिवाइस पर नहीं खोले जाते।"
-            : "OTPs, cards, accounts, Aadhaar, and PAN are masked before AI analysis. Suspicious links are never opened on your device."
+            ? "OTP, कार्ड, खाता, आधार और PAN जैसे संवेदनशील नंबर जाँच से पहले छिपाए जाते हैं। कोई भी जाँच पूरी सुरक्षा की गारंटी नहीं दे सकती।"
+            : "Sensitive values like OTPs, cards, accounts, Aadhaar, and PAN are masked before analysis. No check can guarantee safety."
         }
       />
 
       {/* Mode Switch */}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setMode("message")}
-          aria-pressed={mode === "message"}
-          className={`fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${
-            mode === "message"
-              ? "border-border-strong bg-primary text-primary-fg"
-              : "border-border bg-surface text-fg hover:border-border-strong"
-          }`}
-        >
-          <MessageSquareText className="h-4 w-4" aria-hidden="true" />
-          <span>{hi ? "संदेश / SMS" : "Message / SMS"}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode("link")}
-          aria-pressed={mode === "link"}
-          className={`fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${
-            mode === "link"
-              ? "border-border-strong bg-primary text-primary-fg"
-              : "border-border bg-surface text-fg hover:border-border-strong"
-          }`}
-        >
-          <Link2 className="h-4 w-4" aria-hidden="true" />
-          <span>{hi ? "केवल लिंक" : "Link Only"}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode("gmail")}
-          aria-pressed={mode === "gmail"}
-          className={`fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${
-            mode === "gmail"
-              ? "border-border-strong bg-primary text-primary-fg"
-              : "border-border bg-surface text-fg hover:border-border-strong"
-          }`}
-        >
-          <Mail className="h-4 w-4" aria-hidden="true" />
-          <span>{hi ? "Gmail जाँच" : "Gmail Check"}</span>
-        </button>
+        {[
+          { id: "message" as const, label: hi ? "संदेश / SMS" : "Message / SMS", icon: MessageSquareText },
+          { id: "link" as const, label: hi ? "लिंक जाँच" : "Link only", icon: Link2 },
+          { id: "gmail" as const, label: hi ? "Gmail जाँच" : "Gmail check", icon: Mail },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = mode === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setMode(tab.id)}
+              aria-pressed={active}
+              className={`fl-focus-ring inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors ${
+                active
+                  ? "border-primary bg-primary text-primary-fg"
+                  : "border-border bg-surface text-fg-muted hover:border-border-strong hover:text-fg"
+              }`}
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {mode === "gmail" ? (
         <GmailPanel />
       ) : (
-      <>
-      <form onSubmit={handleSubmit} className="fl-card space-y-4 p-6">
+        <>
+          <form onSubmit={handleSubmit} className="fl-card space-y-4 p-6">
+            <div>
+              <label htmlFor="scan-textarea" className="mb-2 block text-sm font-medium text-fg">
+                {mode === "link"
+                  ? hi
+                    ? "संदिग्ध लिंक पेस्ट करें"
+                    : "Paste the suspicious link"
+                  : hi
+                  ? "संदिग्ध संदेश पेस्ट करें"
+                  : "Paste the suspicious message"}
+              </label>
+              {mode === "link" ? (
+                <input
+                  id="scan-textarea"
+                  type="text"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="https://"
+                  className="fl-focus-ring h-12 w-full rounded-lg border border-border bg-bg px-4 text-sm text-fg placeholder:text-fg-muted"
+                />
+              ) : (
+                <textarea
+                  id="scan-textarea"
+                  rows={5}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={
+                    hi
+                      ? "यहाँ संदिग्ध SMS, WhatsApp संदेश या ईमेल अंश पेस्ट करें…"
+                      : "Paste an SMS, WhatsApp message, or email excerpt here…"
+                  }
+                  className="fl-focus-ring w-full rounded-lg border border-border bg-bg p-4 text-sm text-fg placeholder:text-fg-muted"
+                />
+              )}
+            </div>
 
-        <div>
-          <label htmlFor="scan-textarea" className="sr-only">
-            {mode === "link"
-              ? hi
-                ? "लिंक पेस्ट करें"
-                : "Paste a suspicious link"
-              : hi
-              ? "संदेश पेस्ट करें"
-              : "Paste a suspicious message"}
-          </label>
-          {mode === "link" ? (
-            <input
-              id="scan-textarea"
-              type="text"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="https://example.com/..."
-              className="fl-focus-ring h-12 w-full rounded-xl border border-border bg-bg px-4 text-sm text-fg placeholder:text-fg-muted"
-            />
-          ) : (
-            <textarea
-              id="scan-textarea"
-              rows={4}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder={
-                hi
-                  ? "यहाँ संदिग्ध SMS, WhatsApp संदेश या ईमेल अंश पेस्ट करें…"
-                  : "Paste a suspicious SMS, WhatsApp message, or email excerpt…"
-              }
-              className="fl-focus-ring w-full rounded-xl border border-border bg-bg p-4 text-sm text-fg placeholder:text-fg-muted"
-            />
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="submit"
-            disabled={busy || !text.trim()}
-            className="fl-focus-ring inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
-          >
-            <SearchCheck className="h-4 w-4" aria-hidden="true" />
-            <span>{busy ? (hi ? "जाँच जारी…" : "Analyzing…") : hi ? "अभी जाँचें" : "Analyze now"}</span>
-          </button>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <SeverityBadge level="low" />
-            <SeverityBadge level="medium" />
-            <SeverityBadge level="high" />
-          </div>
-        </div>
-
-        {/* Harmless Test Examples */}
-        <div className="border-t border-border pt-4">
-          <p className="mb-2 text-xs font-medium text-fg-muted">
-            {hi ? "हानिरहित परीक्षण उदाहरण:" : "Harmless test examples:"}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {TEST_EXAMPLES.map((ex) => (
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <button
-                key={ex.labelEn}
-                type="button"
-                onClick={() => {
-                  setMode(ex.mode);
-                  setText(ex.value);
-                }}
-                className="fl-focus-ring rounded-full border border-border bg-bg px-3 py-1.5 text-xs text-fg hover:border-border-strong"
+                type="submit"
+                disabled={busy || !text.trim()}
+                className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
               >
-                {hi ? ex.labelHi : ex.labelEn}
+                <SearchCheck className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {busy ? (hi ? "जाँच जारी…" : "Checking…") : hi ? "अभी जाँचें" : "Check now"}
+                </span>
               </button>
-            ))}
-          </div>
-        </div>
-      </form>
+              <p className="text-xs text-fg-muted">
+                {hi ? "संदिग्ध लिंक आपके डिवाइस पर नहीं खोले जाते।" : "Suspicious links are never opened on your device."}
+              </p>
+            </div>
+          </form>
 
-      {error ? (
-        <div role="alert" className="fl-card border-red-500/40 p-4 text-sm text-red-400">
-          {error}
-        </div>
-      ) : null}
+          {error ? (
+            <div role="alert" className="fl-card border-red-500/40 p-4 text-sm text-red-400">
+              {error}
+            </div>
+          ) : null}
 
-      {result ? <ScanResultPanel result={result} /> : null}
-      </>
+          {result ? <ScanResultPanel result={result} /> : null}
+        </>
       )}
     </div>
   );
@@ -243,7 +188,13 @@ function ScanWorkspace() {
 
 export default function ScanPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-5xl px-4 py-12 text-sm text-fg-muted">Loading scanner…</div>}>
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-5xl px-6 py-12 text-sm text-fg-muted">
+          Loading…
+        </div>
+      }
+    >
       <ScanWorkspace />
     </Suspense>
   );

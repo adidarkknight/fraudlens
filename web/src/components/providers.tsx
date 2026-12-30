@@ -8,6 +8,7 @@ import {
   type User as FirebaseUser,
 } from "firebase/auth";
 import { dictionaries, type Dictionary, type Lang } from "@/lib/i18n";
+import { fetchMe, type UserProfile } from "@/lib/api";
 import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
 
 export type ThemeMode = "light" | "dark" | "system";
@@ -27,19 +28,32 @@ interface LangContextValue {
 
 interface AuthContextValue {
   user: FirebaseUser | null;
+  profile: UserProfile | null;
+  isAdmin: boolean;
+  needsOnboarding: boolean;
   configured: boolean;
   loading: boolean;
   signInWithGoogle: () => Promise<string | null>;
   signOut: () => Promise<void>;
   getIdToken: () => Promise<string | null>;
+  refreshProfile: () => Promise<UserProfile | null>;
+}
+
+interface UiContextValue {
+  sidebarCollapsed: boolean;
+  setSidebarCollapsed: (v: boolean) => void;
+  chatOpen: boolean;
+  setChatOpen: (v: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 const LangContext = createContext<LangContextValue | null>(null);
 const AuthContext = createContext<AuthContextValue | null>(null);
+const UiContext = createContext<UiContextValue | null>(null);
 
 const THEME_STORAGE_KEY = "fraudlens-theme";
 const LANG_STORAGE_KEY = "fraudlens-lang";
+const SIDEBAR_STORAGE_KEY = "fraudlens-sidebar-collapsed";
 
 function applyThemeClass(mode: ThemeMode): "light" | "dark" {
   if (typeof window === "undefined") return "dark";
@@ -55,7 +69,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const [resolved, setResolved] = useState<"light" | "dark">("dark");
   const [lang, setLangState] = useState<Lang>("en");
   const [user, setUser] = useState<FirebaseUser | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(isFirebaseConfigured);
+  const [sidebarCollapsed, setSidebarCollapsedState] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(() => {
     const savedTheme = (localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null) ?? "dark";
@@ -70,6 +87,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     const validLang: Lang = savedLang === "hi" ? "hi" : "en";
     setLangState(validLang);
     document.documentElement.lang = validLang;
+
+    const savedCollapsed = localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true";
+    setSidebarCollapsedState(savedCollapsed);
   }, []);
 
   useEffect(() => {
@@ -80,18 +100,35 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     return () => mq.removeEventListener("change", listener);
   }, [mode]);
 
+  const loadBackendProfile = useCallback(async (fbUser: FirebaseUser | null): Promise<UserProfile | null> => {
+    if (!fbUser) {
+      setProfile(null);
+      return null;
+    }
+    try {
+      const token = await fbUser.getIdToken();
+      const me = await fetchMe(token);
+      setProfile(me);
+      return me;
+    } catch {
+      setProfile(null);
+      return null;
+    }
+  }, []);
+
   useEffect(() => {
     const auth = getFirebaseAuth();
     if (!auth) {
       setAuthLoading(false);
       return;
     }
-    const unsub = onAuthStateChanged(auth, (fbUser) => {
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
       setUser(fbUser);
+      await loadBackendProfile(fbUser);
       setAuthLoading(false);
     });
     return () => unsub();
-  }, []);
+  }, [loadBackendProfile]);
 
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next);
@@ -109,30 +146,44 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     setLang(lang === "en" ? "hi" : "en");
   }, [lang, setLang]);
 
+  const setSidebarCollapsed = useCallback((v: boolean) => {
+    setSidebarCollapsedState(v);
+    localStorage.setItem(SIDEBAR_STORAGE_KEY, v ? "true" : "false");
+  }, []);
+
   const signInWithGoogle = useCallback(async (): Promise<string | null> => {
     const auth = getFirebaseAuth();
     if (!auth) {
-      return "Firebase web credentials are not configured yet. Add NEXT_PUBLIC_FIREBASE_* keys to web/.env.local.";
+      return "Google sign-in is not available right now. Please try again later.";
     }
     try {
-      await signInWithPopup(auth, googleProvider);
+      const cred = await signInWithPopup(auth, googleProvider);
+      await loadBackendProfile(cred.user);
       return null;
     } catch (err) {
       return err instanceof Error ? err.message : "Sign-in failed.";
     }
-  }, []);
+  }, [loadBackendProfile]);
 
   const signOut = useCallback(async () => {
     const auth = getFirebaseAuth();
     if (auth) {
       await fbSignOut(auth);
     }
+    setProfile(null);
   }, []);
 
   const getIdToken = useCallback(async (): Promise<string | null> => {
     if (!user) return null;
     return user.getIdToken();
   }, [user]);
+
+  const refreshProfile = useCallback(async () => {
+    return loadBackendProfile(user);
+  }, [user, loadBackendProfile]);
+
+  const isAdmin = profile?.role === "admin";
+  const needsOnboarding = Boolean(user && profile && (!profile.display_name || !profile.city));
 
   const themeValue = useMemo(() => ({ mode, resolved, setMode }), [mode, resolved, setMode]);
   const langValue = useMemo(
@@ -142,19 +193,29 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const authValue = useMemo(
     () => ({
       user,
+      profile,
+      isAdmin,
+      needsOnboarding,
       configured: isFirebaseConfigured,
       loading: authLoading,
       signInWithGoogle,
       signOut,
       getIdToken,
+      refreshProfile,
     }),
-    [user, authLoading, signInWithGoogle, signOut, getIdToken]
+    [user, profile, isAdmin, needsOnboarding, authLoading, signInWithGoogle, signOut, getIdToken, refreshProfile]
+  );
+  const uiValue = useMemo(
+    () => ({ sidebarCollapsed, setSidebarCollapsed, chatOpen, setChatOpen }),
+    [sidebarCollapsed, setSidebarCollapsed, chatOpen]
   );
 
   return (
     <ThemeContext.Provider value={themeValue}>
       <LangContext.Provider value={langValue}>
-        <AuthContext.Provider value={authValue}>{children}</AuthContext.Provider>
+        <AuthContext.Provider value={authValue}>
+          <UiContext.Provider value={uiValue}>{children}</UiContext.Provider>
+        </AuthContext.Provider>
       </LangContext.Provider>
     </ThemeContext.Provider>
   );
@@ -175,5 +236,11 @@ export function useLang() {
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used inside AppProviders");
+  return ctx;
+}
+
+export function useUi() {
+  const ctx = useContext(UiContext);
+  if (!ctx) throw new Error("useUi must be used inside AppProviders");
   return ctx;
 }

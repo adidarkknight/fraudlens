@@ -61,10 +61,7 @@ export function SosButton() {
 
   return (
     <>
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
-        <span className="hidden rounded-full border border-border bg-surface/95 px-3 py-1 text-xs font-medium text-fg-muted shadow-sm backdrop-blur sm:inline-block">
-          {t.sos.holdHint}
-        </span>
+      <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
         <button
           type="button"
           onPointerDown={startHold}
@@ -80,15 +77,16 @@ export function SosButton() {
           onKeyUp={(e) => {
             if (e.key === " " || e.key === "Enter") stopHold();
           }}
+          title={t.sos.holdHint}
           aria-label={`${t.sos.fabLabel} — ${t.sos.holdHint}`}
-          className="fl-focus-ring relative flex h-14 min-w-[128px] select-none items-center justify-center gap-2 overflow-hidden rounded-full border border-red-400/60 bg-red-700 px-5 text-sm font-bold text-white shadow-lg transition-transform active:scale-95 hover:bg-red-600"
+          className="fl-focus-ring relative flex h-11 min-w-[116px] select-none items-center justify-center gap-2 overflow-hidden rounded-full border border-red-400/50 bg-red-700 px-4 text-xs font-semibold text-white shadow-lg transition-transform active:scale-95 hover:bg-red-600"
         >
           <span
             aria-hidden="true"
             className="absolute inset-y-0 left-0 bg-white/30"
             style={{ width: `${Math.round(progress * 100)}%` }}
           />
-          <ShieldAlert className="relative h-5 w-5" aria-hidden="true" />
+          <ShieldAlert className="relative h-4 w-4" aria-hidden="true" />
           <span className="relative">{t.sos.fabLabel}</span>
         </button>
       </div>

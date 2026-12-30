@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { AlertTriangle, Award, Cpu, EyeOff, Link2, ShieldCheck, ShieldOff } from "lucide-react";
+import { AlertTriangle, EyeOff, Link2, ShieldCheck, ShieldOff } from "lucide-react";
 import { useAuth, useLang } from "@/components/providers";
 import { submitQuickQuestions, type QuickQuestionsOut, type ScanResultOut } from "@/lib/api";
 import { SeverityBadge } from "@/components/ui";
@@ -61,36 +61,33 @@ export function ScanResultPanel({ result }: { result: ScanResultOut }) {
     <div className="space-y-6">
       {/* Main Verdict Card */}
       <section className="fl-card space-y-6 p-6" aria-live="polite">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <SeverityBadge level={result.level} />
-              <span className="rounded-full border border-border bg-bg px-3 py-1 text-xs font-medium text-fg-muted">
+              <span className="text-xs font-medium capitalize text-fg-muted">
                 {result.scam_type.replaceAll("_", " ")}
               </span>
             </div>
-            <h2 className="text-2xl font-bold text-fg">
-              {hi ? "जोखिम स्कोर:" : "Risk Score:"} {result.total_score} / 100
+            <h2 className="font-heading text-2xl font-bold text-fg">
+              {hi ? "जोखिम स्कोर:" : "Risk score:"} {result.total_score} / 100
             </h2>
           </div>
 
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-bg px-3 py-1.5 text-xs font-medium text-fg-muted">
-            <Cpu className="h-4 w-4 text-primary" aria-hidden="true" />
-            {result.ai_used ? (
-              <span>{hi ? "नियम + Gemini AI" : "Rules + Gemini AI"}</span>
-            ) : (
-              <span>
-                {hi
-                  ? "केवल नियम (AI अनुपलब्ध)"
-                  : `Rules-only result (AI unavailable${result.ai_fallback_reason ? `: ${result.ai_fallback_reason}` : ""})`}
-              </span>
-            )}
-          </div>
+          <p className="text-xs text-fg-muted">
+            {result.ai_used
+              ? hi
+                ? "स्वचालित नियम + AI जाँच"
+                : "Rules + AI analysis"
+              : hi
+              ? "केवल नियम आधारित जाँच"
+              : "Rules-only result (AI unavailable)"}
+          </p>
         </div>
 
         {/* Score Meter */}
         <div className="space-y-2">
-          <div className="h-3 w-full overflow-hidden rounded-full bg-bg">
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-bg">
             <div
               className="h-full rounded-full transition-all"
               style={{ width: `${Math.max(4, result.total_score)}%`, backgroundColor: barColor }}
@@ -103,33 +100,18 @@ export function ScanResultPanel({ result }: { result: ScanResultOut }) {
           </div>
         </div>
 
-        {/* Component Score Breakdown */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            { label: hi ? "नियम" : "Rules", val: result.rules_score },
-            { label: hi ? "लिंक" : "Links", val: result.link_score },
-            { label: hi ? "समुदाय" : "Community", val: result.community_score },
-            { label: "Gemini AI", val: result.ai_score !== null ? result.ai_score : "—" },
-          ].map((item) => (
-            <div key={item.label} className="rounded-xl border border-border bg-bg p-3">
-              <p className="text-xs text-fg-muted">{item.label}</p>
-              <p className="mt-1 text-lg font-bold text-fg">{item.val}</p>
-            </div>
-          ))}
-        </div>
-
         {/* Recommended Action */}
-        <div className="rounded-xl border border-border-strong bg-surface-tint/60 p-4">
-          <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-            {hi ? "सुझाया गया कदम" : "Recommended action"}
+        <div className="rounded-xl border border-border-strong bg-surface-tint/50 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            {hi ? "अगला सुरक्षित कदम" : "Recommended next step"}
           </p>
-          <p className="mt-2 text-sm leading-relaxed text-fg">{action}</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-fg">{action}</p>
         </div>
 
         {/* Reasons */}
         <div className="space-y-2">
           <h3 className="text-sm font-semibold text-fg">
-            {hi ? "यह स्कोर क्यों दिया गया?" : "Why it received this score"}
+            {hi ? "यह स्कोर क्यों दिया गया" : "Why this was flagged"}
           </h3>
           <ul className="space-y-2 text-sm text-fg-muted">
             {reasons.map((r) => (
@@ -143,84 +125,73 @@ export function ScanResultPanel({ result }: { result: ScanResultOut }) {
 
         {/* Masking Transparency */}
         <div className="rounded-xl border border-border bg-bg p-4 text-xs text-fg-muted">
-          <div className="flex items-center gap-2 font-semibold text-fg">
+          <div className="flex items-center gap-2 font-medium text-fg">
             <EyeOff className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>
               {maskedCount > 0
                 ? hi
-                  ? `${maskedCount} संवेदनशील मान (OTP/कार्ड/खाता/आधार/PAN) AI से पहले मास्क किए गए`
-                  : `${maskedCount} sensitive value(s) masked before AI / storage`
+                  ? `${maskedCount} संवेदनशील मान जाँच से पहले छिपाए गए`
+                  : `${maskedCount} sensitive value(s) masked before analysis`
                 : hi
-                ? "मास्क किया गया पाठ (कोई संवेदनशील नंबर नहीं मिला)"
-                : "Masked text preview (no OTP/card/account/Aadhaar/PAN detected)"}
+                ? "मास्क किया गया पाठ"
+                : "Masked text preview"}
             </span>
           </div>
           <p className="mt-2 break-words font-mono text-xs text-fg-muted">{result.masked_text}</p>
         </div>
 
-        {/* Persistence Honesty Note */}
         <p className="text-xs text-fg-muted">
           {result.persisted
             ? hi
-              ? "यह मास्क किया गया परिणाम आपके इतिहास में सहेजा गया है।"
-              : "This masked result was saved to your History."
+              ? "यह परिणाम आपके इतिहास में सहेजा गया है। कोई भी जाँच पूरी सुरक्षा की गारंटी नहीं दे सकती।"
+              : "Saved to your History. No automated check can guarantee safety."
             : hi
-            ? "प्रीव्यू मोड: परिणाम आपके खाते में सहेजा नहीं गया है। इतिहास और पॉइंट्स सहेजने के लिए साइन इन करें।"
-            : "Preview mode: result was not saved to an account. Sign in to save History and earn credit points."}
+            ? "इतिहास सहेजने के लिए साइन इन करें। कोई भी जाँच पूरी सुरक्षा की गारंटी नहीं दे सकती।"
+            : "Sign in to save checks to your History. No automated check can guarantee safety."}
         </p>
       </section>
 
-      {/* Link Inspection Table (NEVER clickable links!) */}
+      {/* Link Inspection Details (non-clickable) */}
       {result.links.length > 0 ? (
         <section className="fl-card space-y-4 p-6">
           <div className="flex items-center gap-2">
             <Link2 className="h-5 w-5 text-primary" aria-hidden="true" />
-            <h3 className="text-lg font-semibold text-fg">
-              {hi ? "लिंक जाँच विवरण (लिंक निष्क्रिय रखे गए हैं)" : "Link Inspection Details (links kept non-clickable)"}
+            <h3 className="font-heading text-base font-semibold text-fg">
+              {hi ? "लिंक विवरण (लिंक निष्क्रिय रखे गए हैं)" : "Link details (kept non-clickable)"}
             </h3>
           </div>
           <div className="space-y-3">
             {result.links.map((lk) => (
               <div key={lk.url_hash} className="space-y-2 rounded-xl border border-border bg-bg p-4 text-xs">
                 <p className="break-all font-mono text-sm text-fg">{lk.canonical_domain || lk.url}</p>
-                <div className="flex flex-wrap gap-2 text-fg-muted">
-                  <span className="rounded-full border border-border px-2 py-0.5">
-                    {hi ? "लिंक स्कोर:" : "Link score:"} {lk.link_score}
+                <div className="flex flex-wrap gap-3 text-fg-muted">
+                  <span>
+                    {hi ? "लिंक स्कोर:" : "Risk:"} {lk.link_score}/100
                   </span>
-                  <span className="rounded-full border border-border px-2 py-0.5">
+                  <span>
                     {hi ? "डोमेन उम्र:" : "Domain age:"}{" "}
                     {lk.domain_age_days !== null ? `${lk.domain_age_days}d` : hi ? "अज्ञात" : "Unknown"}
                   </span>
                   {lk.is_shortener ? (
-                    <span className="rounded-full border border-amber-500/40 px-2 py-0.5 text-amber-500">
-                      {hi ? "शॉर्टनर" : "URL Shortener"}
-                    </span>
+                    <span className="text-amber-500">{hi ? "शॉर्टनर लिंक" : "Shortened URL"}</span>
                   ) : null}
                   {lk.lookalike_target ? (
-                    <span className="rounded-full border border-red-500/40 px-2 py-0.5 text-red-400">
-                      {hi ? `नकल: ${lk.lookalike_target}` : `Lookalike: ${lk.lookalike_target}`}
+                    <span className="text-red-400">
+                      {hi ? `मिलता-जुलता डोमेन: ${lk.lookalike_target}` : `Lookalike of ${lk.lookalike_target}`}
                     </span>
                   ) : null}
                   {lk.ssrf_blocked ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-red-500/40 px-2 py-0.5 text-red-400">
+                    <span className="inline-flex items-center gap-1 text-red-400">
                       <ShieldOff className="h-3 w-3" aria-hidden="true" />
-                      {hi ? "आंतरिक पता ब्लॉक किया गया" : "Internal/unsafe host blocked"}
+                      {hi ? "असुरक्षित पता रोका गया" : "Unsafe host blocked"}
                     </span>
                   ) : null}
-                  <span className="rounded-full border border-border px-2 py-0.5">
-                    {hi ? "रेप्यूटेशन:" : "Reputation:"}{" "}
-                    {lk.reputation_source === "not_configured"
-                      ? hi
-                        ? "Web Risk कुंजी नहीं है"
-                        : "Web Risk key not configured"
-                      : `${lk.reputation_source} (${lk.reputation_verdict})`}
-                  </span>
+                  {lk.reputation_verdict && lk.reputation_verdict !== "not_checked" ? (
+                    <span>
+                      {hi ? "जाँच स्थिति:" : "Reputation:"} {lk.reputation_verdict}
+                    </span>
+                  ) : null}
                 </div>
-                {lk.redirect_chain.length > 1 ? (
-                  <p className="text-fg-muted">
-                    {hi ? "रीडायरेक्ट श्रृंखला:" : "Redirect hops:"} {lk.redirect_chain.length}
-                  </p>
-                ) : null}
               </div>
             ))}
           </div>
@@ -229,18 +200,15 @@ export function ScanResultPanel({ result }: { result: ScanResultOut }) {
 
       {/* Quick Yes/No Caution Questions */}
       <section className="fl-card space-y-4 p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="space-y-1">
-            <h3 className="text-lg font-semibold text-fg">
-              {hi ? "निर्णय से पहले 3 त्वरित प्रश्न" : "3 quick questions before you decide"}
-            </h3>
-            <p className="text-xs text-fg-muted">
-              {hi
-                ? "इनका उत्तर देने पर प्रत्येक अद्वितीय लिंक के लिए जागरूकता पॉइंट मिलते हैं (चाहे उत्तर जो भी हो)। इनका कोई नकद मूल्य नहीं है।"
-                : "Earn non-cash awareness points once per unique link for answering, regardless of your answer."}
-            </p>
-          </div>
-          <Award className="h-5 w-5 text-primary" aria-hidden="true" />
+        <div className="space-y-1">
+          <h3 className="font-heading text-base font-semibold text-fg">
+            {hi ? "भुगतान से पहले 3 आसान सवाल" : "3 quick questions before you pay"}
+          </h3>
+          <p className="text-xs text-fg-muted">
+            {hi
+              ? "अपने उत्तर चुनें ताकि हम जोखिम को और स्पष्ट रूप से बता सकें।"
+              : "Answer briefly to get a clearer caution message tailored to this situation."}
+          </p>
         </div>
 
         <div className="space-y-3">
@@ -280,9 +248,9 @@ export function ScanResultPanel({ result }: { result: ScanResultOut }) {
                   type="button"
                   onClick={() => q.set(true)}
                   aria-pressed={q.val === true}
-                  className={`fl-focus-ring h-11 min-w-[72px] rounded-full border px-4 text-sm font-semibold ${
+                  className={`fl-focus-ring h-10 min-w-[68px] rounded-lg border px-4 text-sm font-medium ${
                     q.val === true
-                      ? "border-border-strong bg-primary text-primary-fg"
+                      ? "border-primary bg-primary text-primary-fg"
                       : "border-border bg-surface text-fg hover:border-border-strong"
                   }`}
                 >
@@ -292,9 +260,9 @@ export function ScanResultPanel({ result }: { result: ScanResultOut }) {
                   type="button"
                   onClick={() => q.set(false)}
                   aria-pressed={q.val === false}
-                  className={`fl-focus-ring h-11 min-w-[72px] rounded-full border px-4 text-sm font-semibold ${
+                  className={`fl-focus-ring h-10 min-w-[68px] rounded-lg border px-4 text-sm font-medium ${
                     q.val === false
-                      ? "border-border-strong bg-primary text-primary-fg"
+                      ? "border-primary bg-primary text-primary-fg"
                       : "border-border bg-surface text-fg hover:border-border-strong"
                   }`}
                 >
@@ -309,7 +277,7 @@ export function ScanResultPanel({ result }: { result: ScanResultOut }) {
           type="button"
           disabled={!canSubmitQuestions || qSubmitting}
           onClick={handleQuestionsSubmit}
-          className="fl-focus-ring inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+          className="fl-focus-ring inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           <span>
@@ -328,21 +296,20 @@ export function ScanResultPanel({ result }: { result: ScanResultOut }) {
         {caution ? (
           <div
             role="status"
-            className="space-y-3 rounded-xl border border-border-strong bg-surface-elevated p-5"
+            className="space-y-2 rounded-xl border border-border-strong bg-surface-elevated p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <SeverityBadge level={caution.caution_level} />
-              <span className="text-xs font-semibold text-fg-muted">
+              <span className="text-xs font-medium text-fg-muted">
                 {hi ? "संयुक्त स्कोर:" : "Combined score:"} {caution.combined_score}/100
               </span>
             </div>
-            <h4 className="text-base font-bold text-fg">
+            <h4 className="font-heading text-base font-semibold text-fg">
               {hi ? caution.title_hi : caution.title_en}
             </h4>
             <p className="text-sm leading-relaxed text-fg-muted">
               {hi ? caution.message_hi : caution.message_en}
             </p>
-            <p className="text-xs font-medium text-primary">{caution.credit_note}</p>
           </div>
         ) : null}
       </section>

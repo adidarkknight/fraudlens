@@ -6,17 +6,22 @@ export interface Dictionary {
   nav: {
     home: string;
     scan: string;
+    news: string;
+    chat: string;
     history: string;
     callFlags: string;
     report: string;
-    rewards: string;
+    profile: string;
     settings: string;
     privacy: string;
     analyst: string;
     admin: string;
-    more: string;
     signIn: string;
     signOut: string;
+    collapse: string;
+    expand: string;
+    openMenu: string;
+    closeMenu: string;
   };
   theme: {
     label: string;
@@ -35,9 +40,14 @@ export interface Dictionary {
     subtitle: string;
     placeholder: string;
     checkBtn: string;
+    primaryCta: string;
     secondaryCta: string;
     helperNote: string;
-    phase2Notice: string;
+    quickCards: {
+      title: string;
+      desc: string;
+      href: string;
+    }[];
   };
   features: {
     heading: string;
@@ -45,7 +55,6 @@ export interface Dictionary {
     items: {
       title: string;
       desc: string;
-      phase: string;
     }[];
   };
   howItWorks: {
@@ -70,6 +79,8 @@ export interface Dictionary {
   news: {
     heading: string;
     subheading: string;
+    viewAll: string;
+    readSource: string;
     emptyTitle: string;
     emptyDesc: string;
     neverInventNote: string;
@@ -93,10 +104,6 @@ export interface Dictionary {
     honestyNote: string;
   };
   status: {
-    backendConnected: string;
-    backendOffline: string;
-    checking: string;
-    phaseLabel: string;
     demoBadge: string;
     setupNeeded: string;
   };
@@ -109,17 +116,22 @@ export const dictionaries: Record<Lang, Dictionary> = {
     nav: {
       home: "Home",
       scan: "Scan",
+      news: "News",
+      chat: "Ask FraudLens",
       history: "History",
       callFlags: "Call Flags",
-      report: "Report",
-      rewards: "Rewards",
+      report: "Report & 1930",
+      profile: "Profile",
       settings: "Settings",
       privacy: "Privacy",
       analyst: "Analyst",
       admin: "Admin",
-      more: "More",
       signIn: "Sign in",
       signOut: "Sign out",
+      collapse: "Collapse sidebar",
+      expand: "Expand sidebar",
+      openMenu: "Open navigation menu",
+      closeMenu: "Close navigation menu",
     },
     theme: {
       label: "Theme",
@@ -133,130 +145,140 @@ export const dictionaries: Record<Lang, Dictionary> = {
       low: "Low Risk",
     },
     hero: {
-      eyebrow: "Scam Detection & Fraud Response · India",
-      title: "Check a suspicious message or link before money leaves your account.",
-      subtitle:
-        "Consent-first scam warnings for SMS, email, links, and unknown calls — with clear reasons in English and Hindi.",
-      placeholder: "Paste a suspicious SMS, email excerpt, UPI message, or link…",
-      checkBtn: "Check now",
+      eyebrow: "— Think before you pay —",
+      title: "Spot the scam before your money leaves",
+      subtitle: "Scam message checks, payment intent questions and quick help.",
+      placeholder: "Paste a suspicious message or link…",
+      checkBtn: "Check",
+      primaryCta: "Try FraudLens",
       secondaryCta: "Lost money? Call 1930",
-      helperNote: "We never open suspicious links on your device.",
-      phase2Notice:
-        "Paste checker UI is ready in Phase 1. The live risk scoring engine, link reputation, and Gemini AI analysis connect in Phase 2.",
+      helperNote: "No check can guarantee safety. We never open suspicious links on your device.",
+      quickCards: [
+        {
+          title: "SMS & link check",
+          desc: "Flags suspicious messages",
+          href: "/scan",
+        },
+        {
+          title: "Payment intent check",
+          desc: "Quick questions before you pay",
+          href: "/scan?tab=link",
+        },
+        {
+          title: "Explainable warnings",
+          desc: "Shows why it was flagged",
+          href: "/scan?tab=gmail",
+        },
+        {
+          title: "SOS help",
+          desc: "Quick route to 1930",
+          href: "/report",
+        },
+      ],
     },
     features: {
-      heading: "Built to catch fraud early — without invading privacy",
-      subheading: "Every capability requires clear consent and keeps sensitive numbers masked.",
+      heading: "Clear protection against everyday scams",
+      subheading: "Every check stays private, masks sensitive numbers, and explains why something looks risky.",
       items: [
         {
-          title: "Message & Link Inspection",
-          desc: "Extracts links, phone numbers, UPI IDs, amounts, and urgency cues. Checks domain age, lookalikes, shorteners, and Web Risk.",
-          phase: "Phase 2",
+          title: "Message & link checks",
+          desc: "Spots fake bank alerts, lookalike domains, shortened links, UPI payment traps, and urgency tactics.",
         },
         {
-          title: "Consent-First Android SMS",
-          desc: "Saved contacts are never uploaded. Unknown numbers prompt you first: Check once, Always check unknown, or No.",
-          phase: "Phase 3",
+          title: "Email header checks",
+          desc: "Checks sender mismatch, authentication results, suspicious links, and risky attachment names without storing full emails.",
         },
         {
-          title: "Offline Call Screening",
-          desc: "Uses Android CallScreeningService under 5 seconds with an offline cache of reported scam numbers and prefixes. No audio recording.",
-          phase: "Phase 3",
+          title: "Payment intent questions",
+          desc: "Walks you through three quick yes/no questions before you send money or share a code.",
         },
         {
-          title: "Read-Only Gmail Checks",
-          desc: "Uses gmail.readonly only. Verifies sender vs reply-to, SPF/DKIM/DMARC, links, and attachment names without storing full emails.",
-          phase: "Phase 4",
+          title: "Call lookup & flags",
+          desc: "Check unfamiliar phone numbers against reported scam patterns and community reports before calling back.",
         },
         {
-          title: "Payment Intent Questions",
-          desc: "Asks 2–3 quick yes/no questions before you act, shows a tailored caution prompt, and awards non-cash credit points once per link.",
-          phase: "Phase 2",
+          title: "Evidence PDF builder",
+          desc: "Organize dates, amounts, UTR numbers, and suspect links into a downloadable PDF ready for your complaint.",
         },
         {
-          title: "Live Bank Analyst Console",
-          desc: "Streams masked, consented High / Medium / Low alerts over WebSocket with filters, status workflow, and full audit logging.",
-          phase: "Phase 5",
+          title: "Voice & text guidance",
+          desc: "Ask FraudLens in English or Hindi by typing or speaking. Never asks for OTPs, PINs, or passwords.",
         },
       ],
     },
     howItWorks: {
-      heading: "How FraudLens works",
-      subheading: "A calm, explainable four-step check designed for urgent moments.",
+      heading: "How it works",
+      subheading: "A calm, plain-language check built for urgent moments.",
       steps: [
         {
           step: "01",
-          title: "Ask consent first",
-          desc: "Plain-language permission explanations appear before any system prompt. Revoke permissions or erase your data anytime.",
+          title: "Paste or ask",
+          desc: "Paste a suspicious SMS, link, or email excerpt — or talk to Ask FraudLens in English or Hindi.",
         },
         {
           step: "02",
-          title: "Mask sensitive data",
-          desc: "OTPs, card numbers, account numbers, Aadhaar, and PAN are masked before any AI call or analyst view.",
+          title: "Hide sensitive details",
+          desc: "OTPs, card numbers, account numbers, Aadhaar, and PAN are masked before analysis.",
         },
         {
           step: "03",
-          title: "Score with rules + AI",
-          desc: "Combines deterministic rules, link reputation, community reports, and schema-validated Gemini analysis (0–100). Falls back cleanly if AI fails.",
+          title: "See clear reasons",
+          desc: "Get a Low, Medium, or High risk summary with specific warning signs and simple next steps.",
         },
         {
           step: "04",
-          title: "Warn & respond fast",
-          desc: "Clear Low / Medium / High guidance in English or Hindi, plus quick SOS access to 1930 and an evidence PDF builder.",
+          title: "Act safely",
+          desc: "Block the sender, alert trusted contacts, build an evidence PDF, or call 1930 if money was lost.",
         },
       ],
     },
     reportSos: {
-      heading: "Lost money or received a scam attempt?",
-      subheading: "Act quickly. Reporting within the golden hour improves recovery chances.",
+      heading: "Lost money or suspect a scam?",
+      subheading: "Quick action in the first hour helps banks freeze fraudulent transfers.",
       sosBtnLabel: "Open 1930 SOS",
-      checklistTitle: "Immediate “I lost money” checklist",
+      checklistTitle: "Immediate steps if money is gone",
       checklist: [
-        "Call your bank or UPI app immediately to freeze your card, account, or UPI handle.",
+        "Call your bank or UPI app immediately to block your card, account, or UPI handle.",
         "Call the National Cybercrime Helpline at 1930.",
-        "File a formal complaint on the official portal: cybercrime.gov.in.",
-        "Save SMS screenshots, call logs, URLs, UTR / transaction IDs, and bank statements.",
+        "File a complaint on the official portal: cybercrime.gov.in.",
+        "Keep SMS screenshots, call logs, URLs, UTR numbers, and bank statements.",
       ],
       reportBuilderCta: "Open Report Builder",
       portalLinkLabel: "Visit cybercrime.gov.in",
       disclaimer:
-        "FraudLens prepares a downloadable evidence PDF only — it does NOT submit reports directly to the government.",
+        "FraudLens prepares a downloadable PDF for your records. It does not file reports directly with the government.",
     },
     news: {
-      heading: "Cyber Fraud News Portal",
-      subheading: "Verified advisories and cyber-fraud updates from official RSS feeds and licensed news sources.",
-      emptyTitle: "Live news feed connects in Phase 5",
-      emptyDesc:
-        "Once Phase 5 activates the scheduled backend RSS fetcher (CERT-In, PIB, and reputable Indian security feeds), real headlines, source links, and own-words summaries will appear here.",
-      neverInventNote: "FraudLens never invents or hardcodes fake news articles.",
+      heading: "India Cyber Fraud News",
+      subheading: "Recent reports on UPI, KYC, banking, digital arrest, investment, loan, and job scams across India.",
+      viewAll: "Open news feed",
+      readSource: "Read original",
+      emptyTitle: "No headlines available right now",
+      emptyDesc: "Fresh reports from verified Indian news feeds will appear here once loaded.",
+      neverInventNote: "Headlines link directly to their original publishers.",
     },
     sos: {
       fabLabel: "Hold SOS",
-      holdHint: "Press and hold 1.2s for 1930",
+      holdHint: "Hold 1.2s for 1930",
       modalTitle: "Emergency Fraud Help (1930)",
       modalBody:
-        "Opening the dialer pre-fills India’s National Cybercrime Helpline (1930). It will NOT place the call automatically.",
+        "Opening your dialer pre-fills India’s National Cybercrime Helpline (1930). It will not place a call automatically.",
       dial1930: "Open dialer with 1930",
       openPortal: "Open cybercrime.gov.in",
       close: "Close",
-      noAutoCallNote: "Trusted-contact SMS/location alert connects in Phase 5 with explicit consent.",
+      noAutoCallNote: "You can also alert your trusted contacts from the Report & 1930 page.",
     },
     footer: {
-      description:
-        "Consent-first scam detection and fraud response platform built for India.",
+      description: "Scam detection and fraud response built for everyday safety in India.",
       emergency: "National Cybercrime Helpline: 1930",
-      linksTitle: "Platform",
-      legalTitle: "Privacy & Trust",
-      copyright: "FraudLens · Never claims a message or link is “100% safe”.",
-      honestyNote: "DPDP Act 2023 aligned design · EN / हिन्दी",
+      linksTitle: "Explore",
+      legalTitle: "Account & Trust",
+      copyright: "FraudLens · No automated check can guarantee safety.",
+      honestyNote: "English / हिन्दी",
     },
     status: {
-      backendConnected: "Backend connected",
-      backendOffline: "Backend unreachable",
-      checking: "Checking API…",
-      phaseLabel: "Build phase",
       demoBadge: "DEMO",
-      setupNeeded: "Config required",
+      setupNeeded: "Not configured",
     },
   },
   hi: {
@@ -265,17 +287,22 @@ export const dictionaries: Record<Lang, Dictionary> = {
     nav: {
       home: "होम",
       scan: "स्कैन",
+      news: "समाचार",
+      chat: "FraudLens से पूछें",
       history: "इतिहास",
       callFlags: "कॉल फ़्लैग",
-      report: "रिपोर्ट",
-      rewards: "रिवॉर्ड्स",
+      report: "रिपोर्ट व 1930",
+      profile: "प्रोफ़ाइल",
       settings: "सेटिंग्स",
       privacy: "गोपनीयता",
       analyst: "एनालिस्ट",
       admin: "एडमिन",
-      more: "अन्य",
       signIn: "साइन इन",
       signOut: "साइन आउट",
+      collapse: "साइडबार छोटा करें",
+      expand: "साइडबार खोलें",
+      openMenu: "मेनू खोलें",
+      closeMenu: "मेनू बंद करें",
     },
     theme: {
       label: "थीम",
@@ -289,129 +316,140 @@ export const dictionaries: Record<Lang, Dictionary> = {
       low: "कम जोखिम",
     },
     hero: {
-      eyebrow: "स्कैम पहचान और धोखाधड़ी सहायता · भारत",
-      title: "खाते से पैसा जाने से पहले किसी भी संदिग्ध संदेश या लिंक की जाँच करें।",
-      subtitle:
-        "SMS, ईमेल, लिंक और अनजान कॉल के लिए सहमति-आधारित चेतावनी — अंग्रेज़ी और हिंदी में स्पष्ट कारणों के साथ।",
-      placeholder: "कोई संदिग्ध SMS, ईमेल अंश, UPI संदेश या लिंक यहाँ पेस्ट करें…",
-      checkBtn: "अभी जाँचें",
+      eyebrow: "— भुगतान से पहले सोचें —",
+      title: "पैसा जाने से पहले स्कैम को पहचानें",
+      subtitle: "संदिग्ध संदेश जाँच, भुगतान से पहले के सवाल और तुरंत मदद।",
+      placeholder: "संदिग्ध संदेश या लिंक पेस्ट करें…",
+      checkBtn: "जाँचें",
+      primaryCta: "FraudLens आज़माएँ",
       secondaryCta: "पैसे कट गए? 1930 पर कॉल करें",
-      helperNote: "हम संदिग्ध लिंक को कभी भी आपके डिवाइस पर नहीं खोलते।",
-      phase2Notice:
-        "पेस्ट चेकर UI फ़ेज़ 1 में तैयार है। लाइव रिस्क स्कोरिंग इंजन, लिंक रेप्यूटेशन और Gemini AI विश्लेषण फ़ेज़ 2 में जुड़ेंगे।",
+      helperNote: "कोई भी जाँच सुरक्षा की पूरी गारंटी नहीं दे सकती। हम संदिग्ध लिंक आपके डिवाइस पर नहीं खोलते।",
+      quickCards: [
+        {
+          title: "SMS व लिंक जाँच",
+          desc: "संदिग्ध संदेश पहचानें",
+          href: "/scan",
+        },
+        {
+          title: "भुगतान से पहले जाँच",
+          desc: "तुरंत हाँ/नहीं सवाल",
+          href: "/scan?tab=link",
+        },
+        {
+          title: "स्पष्ट कारण",
+          desc: "जोखिम क्यों लगा, देखें",
+          href: "/scan?tab=gmail",
+        },
+        {
+          title: "SOS मदद",
+          desc: "1930 तक सीधा रास्ता",
+          href: "/report",
+        },
+      ],
     },
     features: {
-      heading: "गोपनीयता सुरक्षित रखते हुए धोखाधड़ी को जल्दी पहचानें",
-      subheading: "हर सुविधा के लिए स्पष्ट सहमति ली जाती है और संवेदनशील नंबर मास्क किए जाते हैं।",
+      heading: "रोज़मर्रा के स्कैम से स्पष्ट बचाव",
+      subheading: "हर जाँच निजी रहती है, संवेदनशील नंबर छिपाती है और जोखिम का कारण सरल भाषा में बताती है।",
       items: [
         {
           title: "संदेश और लिंक जाँच",
-          desc: "लिंक, फोन नंबर, UPI ID, राशि और जल्दबाज़ी वाले शब्दों को निकालता है। डोमेन की उम्र, मिलते-जुलते डोमेन, शॉर्टनर और Web Risk जाँचता है।",
-          phase: "फ़ेज़ 2",
+          desc: "नकली बैंक अलर्ट, मिलते-जुलते डोमेन, छोटे लिंक, UPI जाल और जल्दबाज़ी वाले संदेश पहचानता है।",
         },
         {
-          title: "सहमति-आधारित Android SMS",
-          desc: "सेव किए गए कॉन्टैक्ट कभी अपलोड नहीं होते। अनजान नंबर पर पहले आपसे पूछा जाता है: एक बार जाँचें, हमेशा जाँचें, या नहीं।",
-          phase: "फ़ेज़ 3",
+          title: "ईमेल हेडर जाँच",
+          desc: "पूरा ईमेल सहेजे बिना प्रेषक का मिलान, प्रमाणीकरण परिणाम, लिंक और संदिग्ध अटैचमेंट नाम जाँचता है।",
         },
         {
-          title: "ऑफ़लाइन कॉल स्क्रीनिंग",
-          desc: "Android CallScreeningService 5 सेकंड से कम समय में ऑफ़लाइन कैश से जाँचता है। कोई कॉल ऑडियो रिकॉर्डिंग नहीं।",
-          phase: "फ़ेज़ 3",
+          title: "भुगतान से पहले के सवाल",
+          desc: "पैसा भेजने या कोड बताने से पहले तीन आसान हाँ/नहीं सवाल पूछता है।",
         },
         {
-          title: "रीड-ओनली Gmail जाँच",
-          desc: "केवल gmail.readonly स्कोप। पूरा ईमेल स्टोर किए बिना प्रेषक, SPF/DKIM/DMARC, लिंक और अटैचमेंट नाम जाँचता है।",
-          phase: "फ़ेज़ 4",
+          title: "कॉल जाँच और फ़्लैग",
+          desc: "वापस कॉल करने से पहले अनजान नंबर की रिपोर्ट और पैटर्न देखें।",
         },
         {
-          title: "भुगतान इरादा प्रश्न",
-          desc: "2–3 त्वरित हाँ/नहीं प्रश्न पूछता है, सावधानी विंडो दिखाता है, और प्रत्येक अद्वितीय लिंक पर गैर-नकद क्रेडिट पॉइंट देता है।",
-          phase: "फ़ेज़ 2",
+          title: "सबूत PDF बिल्डर",
+          desc: "तारीख, राशि, UTR नंबर और संदिग्ध लिंक को डाउनलोड करने योग्य PDF में सहेजें।",
         },
         {
-          title: "लाइव बैंक एनालिस्ट डैशबोर्ड",
-          desc: "WebSocket के माध्यम से मास्क किए गए सहमति-आधारित अलर्ट, फ़िल्टर, स्थिति अपडेट और ऑडिट लॉग।",
-          phase: "फ़ेज़ 5",
+          title: "वॉइस और टेक्स्ट सहायता",
+          desc: "हिंदी या अंग्रेज़ी में बोलकर या लिखकर पूछें। कभी OTP, PIN या पासवर्ड नहीं माँगता।",
         },
       ],
     },
     howItWorks: {
-      heading: "FraudLens कैसे काम करता है",
-      subheading: "तनावपूर्ण पलों के लिए शांत और स्पष्ट चार-चरणीय जाँच।",
+      heading: "यह कैसे काम करता है",
+      subheading: "जल्दबाज़ी के समय में शांत और सरल चार-चरणीय जाँच।",
       steps: [
         {
           step: "01",
-          title: "पहले सहमति लें",
-          desc: "सिस्टम प्रॉम्प्ट से पहले सरल भाषा में अनुमति की व्याख्या। कभी भी अनुमति वापस लें या डेटा हटाएँ।",
+          title: "पेस्ट करें या पूछें",
+          desc: "संदिग्ध SMS, लिंक या ईमेल पेस्ट करें — या FraudLens से हिंदी या अंग्रेज़ी में बात करें।",
         },
         {
           step: "02",
-          title: "संवेदनशील डेटा मास्क करें",
-          desc: "AI या एनालिस्ट को भेजने से पहले OTP, कार्ड, खाता, आधार और PAN नंबर मास्क किए जाते हैं।",
+          title: "निजी जानकारी छिपाएँ",
+          desc: "विश्लेषण से पहले OTP, कार्ड, खाता, आधार और PAN नंबर छिपा दिए जाते हैं।",
         },
         {
           step: "03",
-          title: "नियम + AI से स्कोर",
-          desc: "नियम, लिंक प्रतिष्ठा, सामुदायिक रिपोर्ट और सत्यापित Gemini विश्लेषण (0–100) का संयोजन।",
+          title: "स्पष्ट कारण देखें",
+          desc: "कम, मध्यम या उच्च जोखिम का परिणाम सरल कारणों और अगले कदमों के साथ पाएं।",
         },
         {
           step: "04",
-          title: "तेज़ चेतावनी और सहायता",
-          desc: "हिंदी या अंग्रेज़ी में स्पष्ट सलाह, 1930 SOS एक्सेस और सबूत PDF बिल्डर।",
+          title: "सुरक्षित कार्रवाई करें",
+          desc: "नंबर ब्लॉक करें, विश्वसनीय लोगों को सूचित करें, PDF बनाएं या पैसा जाने पर 1930 पर कॉल करें।",
         },
       ],
     },
     reportSos: {
       heading: "पैसे कट गए या स्कैम की कोशिश हुई?",
-      subheading: "तुरंत कार्रवाई करें। पहले घंटे में शिकायत करने से रिकवरी की संभावना बढ़ती है।",
+      subheading: "पहले घंटे में कार्रवाई करने से बैंक द्वारा भुगतान रोकने में मदद मिलती है।",
       sosBtnLabel: "1930 SOS खोलें",
-      checklistTitle: "तुरंत “मेरे पैसे चले गए” चेकलिस्ट",
+      checklistTitle: "पैसे चले जाने पर तुरंत क्या करें",
       checklist: [
-        "अपना कार्ड, बैंक खाता या UPI हैंडल ब्लॉक करने के लिए तुरंत बैंक या ऐप से संपर्क करें।",
+        "कार्ड, बैंक खाता या UPI हैंडल ब्लॉक करने के लिए तुरंत अपने बैंक या ऐप को कॉल करें।",
         "राष्ट्रीय साइबर अपराध हेल्पलाइन 1930 पर कॉल करें।",
         "आधिकारिक पोर्टल cybercrime.gov.in पर शिकायत दर्ज करें।",
-        "SMS स्क्रीनशॉट, कॉल लॉग, लिंक, UTR / ट्रांज़ैक्शन ID और स्टेटमेंट सुरक्षित रखें।",
+        "SMS स्क्रीनशॉट, कॉल लॉग, लिंक, UTR नंबर और बैंक स्टेटमेंट सुरक्षित रखें।",
       ],
       reportBuilderCta: "रिपोर्ट बिल्डर खोलें",
       portalLinkLabel: "cybercrime.gov.in खोलें",
       disclaimer:
-        "FraudLens केवल डाउनलोड करने योग्य सबूत PDF तैयार करता है — यह सरकार को सीधे शिकायत सबमिट नहीं करता।",
+        "FraudLens केवल आपके रिकॉर्ड के लिए PDF बनाता है। यह सीधे सरकार को शिकायत सबमिट नहीं करता।",
     },
     news: {
-      heading: "साइबर धोखाधड़ी समाचार पोर्टल",
-      subheading: "आधिकारिक RSS फ़ीड और लाइसेंस प्राप्त समाचार स्रोतों से सत्यापित अपडेट।",
-      emptyTitle: "लाइव समाचार फ़ीड फ़ेज़ 5 में जुड़ेगा",
-      emptyDesc:
-        "फ़ेज़ 5 में शेड्यूल किया गया बैकएंड RSS फ़ेचर सक्रिय होने पर वास्तविक हेडलाइन, स्रोत लिंक और सरल सारांश यहाँ दिखेंगे।",
-      neverInventNote: "FraudLens कभी भी नकली समाचार तैयार या हार्डकोड नहीं करता।",
+      heading: "भारत साइबर धोखाधड़ी समाचार",
+      subheading: "भारत में UPI, KYC, बैंकिंग, डिजिटल अरेस्ट, निवेश, लोन और जॉब स्कैम से जुड़ी ताज़ा खबरें।",
+      viewAll: "सभी समाचार देखें",
+      readSource: "मूल रिपोर्ट पढ़ें",
+      emptyTitle: "अभी कोई खबर उपलब्ध नहीं है",
+      emptyDesc: "सत्यापित भारतीय समाचार स्रोतों से ताज़ा रिपोर्ट यहाँ दिखेंगी।",
+      neverInventNote: "हर खबर सीधे उसके मूल प्रकाशक के लिंक पर जाती है।",
     },
     sos: {
       fabLabel: "SOS दबाए रखें",
       holdHint: "1930 के लिए 1.2 सेकंड दबाए रखें",
       modalTitle: "आपातकालीन धोखाधड़ी सहायता (1930)",
       modalBody:
-        "डायलर खोलने पर राष्ट्रीय साइबर अपराध हेल्पलाइन (1930) पहले से भरी होगी। कॉल अपने-आप नहीं लगेगी।",
+        "डायलर खुलने पर राष्ट्रीय साइबर अपराध हेल्पलाइन (1930) पहले से भरी होगी। कॉल अपने-आप नहीं लगेगी।",
       dial1930: "1930 के साथ डायलर खोलें",
       openPortal: "cybercrime.gov.in खोलें",
       close: "बंद करें",
-      noAutoCallNote: "विश्वसनीय कॉन्टैक्ट अलर्ट फ़ेज़ 5 में स्पष्ट सहमति के साथ जुड़ेंगे।",
+      noAutoCallNote: "आप रिपोर्ट व 1930 पेज से विश्वसनीय कॉन्टैक्ट्स को भी अलर्ट भेज सकते हैं।",
     },
     footer: {
-      description: "भारत के लिए सहमति-आधारित स्कैम पहचान और धोखाधड़ी सहायता प्लेटफ़ॉर्म।",
+      description: "भारत में सुरक्षित डिजिटल भुगतान के लिए स्कैम पहचान और सहायता प्लेटफ़ॉर्म।",
       emergency: "राष्ट्रीय साइबर अपराध हेल्पलाइन: 1930",
-      linksTitle: "प्लेटफ़ॉर्म",
-      legalTitle: "गोपनीयता और विश्वास",
-      copyright: "FraudLens · कभी भी किसी संदेश या लिंक को “100% सुरक्षित” नहीं कहता।",
-      honestyNote: "DPDP अधिनियम 2023 के अनुरूप डिज़ाइन · EN / हिन्दी",
+      linksTitle: "सेवाएँ",
+      legalTitle: "खाता और विश्वास",
+      copyright: "FraudLens · कोई भी स्वचालित जाँच सुरक्षा की पूरी गारंटी नहीं दे सकती।",
+      honestyNote: "English / हिन्दी",
     },
     status: {
-      backendConnected: "बैकएंड जुड़ा है",
-      backendOffline: "बैकएंड उपलब्ध नहीं",
-      checking: "API जाँच जारी…",
-      phaseLabel: "निर्माण फ़ेज़",
       demoBadge: "DEMO",
-      setupNeeded: "कॉन्फ़िगरेशन आवश्यक",
+      setupNeeded: "कॉन्फ़िगर नहीं है",
     },
   },
 };

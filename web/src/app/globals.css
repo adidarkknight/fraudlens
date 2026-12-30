@@ -2,25 +2,25 @@
 
 /*
  * FraudLens Design System — Tailwind CSS v4
- * Strict 8px spacing rhythm, single type scale, WCAG AA contrast.
- * Dark & Light themes derived strictly for color, mood & visual style.
+ * Fintech security aesthetic: black & magenta identity, restrained glow,
+ * crisp hierarchy, 8px grid, accessible contrast.
  */
 
 :root {
   /* Light theme tokens */
   --fl-bg: #faf7fb;
   --fl-surface: #ffffff;
-  --fl-surface-elevated: #ffffff;
+  --fl-surface-elevated: #fdfafd;
   --fl-surface-tint: #f6ddf1;
   --fl-text: #1c1020;
-  --fl-text-muted: #5b4561;
-  --fl-border: #e5d2e3;
-  --fl-border-strong: #c9a1c4;
+  --fl-text-muted: #5c4962;
+  --fl-border: #e6d8e5;
+  --fl-border-strong: #cfaecc;
   --fl-primary: #9c1f89;
   --fl-primary-hover: #821772;
   --fl-primary-fg: #ffffff;
-  --fl-glow: #d926b8;
-  --fl-glow-soft: rgba(156, 31, 137, 0.14);
+  --fl-glow: #c825a7;
+  --fl-glow-soft: rgba(156, 31, 137, 0.10);
 
   /* Severity tokens (always paired with icon + text label) */
   --fl-high-bg: #fee2e2;
@@ -33,43 +33,45 @@
   --fl-low-text: #166534;
   --fl-low-border: #86efac;
 
-  /* 8px spacing grid helper vars */
-  --fl-radius-card: 16px;
-  --fl-radius-control: 12px;
+  /* 8px spacing rhythm */
+  --fl-radius-card: 14px;
+  --fl-radius-control: 10px;
   --fl-radius-pill: 9999px;
-  --fl-nav-height: 72px;
+  --fl-sidebar-width: 248px;
+  --fl-sidebar-collapsed: 72px;
 }
 
 .dark {
   /* Dark theme tokens */
   --fl-bg: #0a0a0a;
-  --fl-surface: #1b0d19;
-  --fl-surface-elevated: #261224;
-  --fl-surface-tint: #2f142b;
-  --fl-text: #f9f5f9;
-  --fl-text-muted: #cab3c8;
-  --fl-border: rgba(255, 77, 210, 0.22);
-  --fl-border-strong: rgba(255, 77, 210, 0.45);
+  --fl-surface: #140c13;
+  --fl-surface-elevated: #1c101b;
+  --fl-surface-tint: #2a1327;
+  --fl-text: #f7f4f7;
+  --fl-text-muted: #b5a3b3;
+  --fl-border: rgba(255, 255, 255, 0.09);
+  --fl-border-strong: rgba(255, 77, 210, 0.34);
   --fl-primary: #b0259a;
-  --fl-primary-hover: #cf2eb5;
+  --fl-primary-hover: #c92eb0;
   --fl-primary-fg: #ffffff;
   --fl-glow: #ff4dd2;
-  --fl-glow-soft: rgba(255, 77, 210, 0.2);
+  --fl-glow-soft: rgba(176, 37, 154, 0.14);
 
   /* Severity tokens (dark) */
-  --fl-high-bg: rgba(239, 68, 68, 0.16);
+  --fl-high-bg: rgba(239, 68, 68, 0.14);
   --fl-high-text: #fca5a5;
-  --fl-high-border: rgba(248, 113, 113, 0.45);
-  --fl-med-bg: rgba(245, 158, 11, 0.16);
+  --fl-high-border: rgba(248, 113, 113, 0.36);
+  --fl-med-bg: rgba(245, 158, 11, 0.14);
   --fl-med-text: #fcd34d;
-  --fl-med-border: rgba(251, 191, 36, 0.45);
-  --fl-low-bg: rgba(34, 197, 94, 0.16);
+  --fl-med-border: rgba(251, 191, 36, 0.36);
+  --fl-low-bg: rgba(34, 197, 94, 0.14);
   --fl-low-text: #86efac;
-  --fl-low-border: rgba(74, 222, 128, 0.45);
+  --fl-low-border: rgba(74, 222, 128, 0.36);
 }
 
 @theme inline {
   --font-sans: var(--font-inter), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-space-grotesk), var(--font-inter), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif;
   --color-bg: var(--fl-bg);
   --color-surface: var(--fl-surface);
   --color-surface-elevated: var(--fl-surface-elevated);
@@ -99,12 +101,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Luminous hero aura inspired by reference mood */
+h1, h2, h3, h4, .font-heading {
+  font-family: var(--font-heading);
+}
+
+/* Subtle fallback aura when WebGL2 is unavailable */
 .fl-hero-aura {
   background: radial-gradient(
-    circle at 50% 42%,
+    circle at 50% 48%,
     var(--fl-glow-soft) 0%,
-    transparent 62%
+    transparent 58%
   );
 }
 

@@ -1,6 +1,20 @@
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
+export type UserRole = "user" | "analyst" | "admin";
+
+export interface UserProfile {
+  id: string;
+  email_masked: string | null;
+  phone_masked: string | null;
+  display_name: string | null;
+  city: string | null;
+  role: UserRole;
+  lang: "en" | "hi";
+  theme: "light" | "dark" | "system";
+  created_at: string;
+}
+
 export interface IntegrationStatus {
   database: "postgresql" | "sqlite_dev_fallback";
   firebase_auth: boolean;
@@ -112,25 +126,7 @@ export interface QuickQuestionsOut {
   title_hi: string;
   message_en: string;
   message_hi: string;
-  points_awarded: number;
-  credit_note: string;
   requires_sign_in_to_save: boolean;
-}
-
-export interface CreditEntryOut {
-  id: string;
-  points: number;
-  reason: string;
-  unique_link_hash: string;
-  created_at: string;
-}
-
-export interface CreditSummaryOut {
-  total_points: number;
-  earned_today: number;
-  daily_limit: number;
-  no_cash_value_notice: string;
-  history: CreditEntryOut[];
 }
 
 export interface AssistantAskOut {
@@ -162,6 +158,26 @@ export async function apiFetch<T>(
     throw new Error(`API ${res.status}: ${errText || res.statusText}`);
   }
   return (await res.json()) as T;
+}
+
+export function fetchMe(idToken: string): Promise<UserProfile> {
+  return apiFetch<UserProfile>("/me", {}, idToken);
+}
+
+export function updatePreferences(
+  payload: {
+    display_name?: string;
+    city?: string;
+    lang?: "en" | "hi";
+    theme?: "light" | "dark" | "system";
+  },
+  idToken: string
+): Promise<UserProfile> {
+  return apiFetch<UserProfile>(
+    "/me/preferences",
+    { method: "PATCH", body: JSON.stringify(payload) },
+    idToken
+  );
 }
 
 export function scanMessage(
@@ -215,10 +231,6 @@ export function submitQuickQuestions(
 
 export function fetchScanHistory(idToken: string): Promise<ScanHistoryItem[]> {
   return apiFetch<ScanHistoryItem[]>("/scans", {}, idToken);
-}
-
-export function fetchCreditSummary(idToken: string): Promise<CreditSummaryOut> {
-  return apiFetch<CreditSummaryOut>("/credits/summary", {}, idToken);
 }
 
 export function askAssistant(

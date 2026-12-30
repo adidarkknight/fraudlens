@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Plus, Trash2, UserCheck } from "lucide-react";
 import { useAuth, useLang, useTheme, type ThemeMode } from "@/components/providers";
 import { API_BASE_URL, type ConsentItem } from "@/lib/api";
@@ -16,42 +17,42 @@ interface TrustedContact {
 const PERMISSION_ITEMS = [
   {
     scope: "sms_unknown_check",
-    titleEn: "Unknown SMS Screening (Android)",
-    titleHi: "अनजान SMS जाँच (Android)",
-    descEn: "Checks only messages from numbers NOT saved in your contacts. Saved contacts are never uploaded.",
+    titleEn: "Unknown SMS checks",
+    titleHi: "अनजान SMS जाँच",
+    descEn: "Checks only messages from numbers not saved in your contacts. Saved contacts are never uploaded.",
     descHi: "केवल उन नंबरों के SMS की जाँच करता है जो कॉन्टैक्ट्स में सेव नहीं हैं।",
     options: ["ask", "always", "denied", "revoked"] as const,
   },
   {
     scope: "call_screening",
-    titleEn: "Unknown Call Screening (Android)",
-    titleHi: "अनजान कॉल स्क्रीनिंग (Android)",
-    descEn: "Flags known scam numbers and prefixes offline (<5s). Never records call audio or live location.",
-    descHi: "ऑफ़लाइन कैश से 5 सेकंड के अंदर ज्ञात स्कैम नंबर चिह्नित करता है। कोई ऑडियो रिकॉर्डिंग नहीं।",
+    titleEn: "Unknown call screening",
+    titleHi: "अनजान कॉल स्क्रीनिंग",
+    descEn: "Flags reported scam numbers and prefixes without recording call audio.",
+    descHi: "कॉल ऑडियो रिकॉर्ड किए बिना रिपोर्ट किए गए स्कैम नंबरों को चिह्नित करता है।",
     options: ["always", "denied", "revoked"] as const,
   },
   {
     scope: "gmail_scan",
-    titleEn: "Read-Only Gmail Checks (gmail.readonly)",
-    titleHi: "रीड-ओनली Gmail जाँच (gmail.readonly)",
-    descEn: "Reads selected or new emails for phishing indicators only. Stores verdict and reasons, never full emails.",
-    descHi: "फ़िशिंग संकेतों के लिए केवल चयनित या नए ईमेल पढ़ता है। पूरा ईमेल स्टोर नहीं होता।",
+    titleEn: "Read-only Gmail checks",
+    titleHi: "रीड-ओनली Gmail जाँच",
+    descEn: "Checks selected emails for warning signs. Full emails and attachments are never stored.",
+    descHi: "चुने हुए ईमेल की जाँच करता है। पूरा ईमेल या अटैचमेंट कभी सहेजा नहीं जाता।",
     options: ["always", "denied", "revoked"] as const,
   },
   {
     scope: "sos_location",
-    titleEn: "Optional Location for SOS Alert",
-    titleHi: "SOS अलर्ट के लिए वैकल्पिक लोकेशन",
-    descEn: "Shared only when you press-and-hold SOS and choose to alert your trusted contacts.",
-    descHi: "केवल तभी साझा किया जाता है जब आप SOS दबाए रखते हैं।",
+    titleEn: "Optional SOS location",
+    titleHi: "वैकल्पिक SOS लोकेशन",
+    descEn: "Shared only when you press and hold SOS and choose to alert your trusted contacts.",
+    descHi: "केवल तभी साझा होता है जब आप SOS दबाए रखते हैं।",
     options: ["ask", "always", "denied", "revoked"] as const,
   },
   {
     scope: "analyst_share",
-    titleEn: "Share Masked High-Risk Alerts with Analysts",
-    titleHi: "मास्क किए गए उच्च-जोखिम अलर्ट एनालिस्ट से साझा करें",
-    descEn: "Optional consent to share masked indicators (never OTP/card/Aadhaar/PAN) with bank analysts.",
-    descHi: "केवल मास्क किए गए संकेत साझा करने की वैकल्पिक सहमति।",
+    titleEn: "Share masked high-risk patterns",
+    titleHi: "मास्क किए गए उच्च-जोखिम पैटर्न साझा करें",
+    descEn: "Optional consent to share masked warning patterns (never OTP, card, Aadhaar, or PAN) to help stop repeat scams.",
+    descHi: "दोहराए जाने वाले स्कैम रोकने हेतु मास्क किए गए संकेत साझा करने की वैकल्पिक सहमति।",
     options: ["always", "denied", "revoked"] as const,
   },
 ];
@@ -59,7 +60,7 @@ const PERMISSION_ITEMS = [
 export default function SettingsPage() {
   const { lang, setLang, t } = useLang();
   const { mode, setMode } = useTheme();
-  const { user, configured, signInWithGoogle, signOut, getIdToken } = useAuth();
+  const { user, profile, signOut, getIdToken } = useAuth();
   const hi = lang === "hi";
 
   const [consents, setConsents] = useState<Record<string, ConsentItem["state"]>>({});
@@ -113,11 +114,11 @@ export default function SettingsPage() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ state }),
       });
-      if (!res.ok) throw new Error(`API ${res.status}`);
+      if (!res.ok) throw new Error("Failed");
       setConsents((prev) => ({ ...prev, [scope]: state }));
-      setNotice(`Updated ${scope} → ${state} in Supabase.`);
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Failed to update consent.");
+      setNotice(hi ? "अनुमति सहेज ली गई।" : "Preference saved.");
+    } catch {
+      setNotice(hi ? "अपडेट नहीं हो सका।" : "Could not update preference.");
     } finally {
       setBusy(false);
     }
@@ -135,14 +136,14 @@ export default function SettingsPage() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ name: cName.trim(), phone: cPhone.trim(), channel: "sms" }),
       });
-      if (!res.ok) throw new Error(`API ${res.status}`);
+      if (!res.ok) throw new Error("Failed");
       const added = (await res.json()) as TrustedContact;
       setContacts((prev) => [...prev, added]);
       setCName("");
       setCPhone("");
-      setNotice("Trusted contact added (phone encrypted at rest).");
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Could not add contact.");
+      setNotice(hi ? "विश्वसनीय कॉन्टैक्ट जोड़ा गया।" : "Trusted contact added.");
+    } catch {
+      setNotice(hi ? "कॉन्टैक्ट जोड़ा नहीं जा सका।" : "Could not add contact.");
     } finally {
       setBusy(false);
     }
@@ -167,13 +168,13 @@ export default function SettingsPage() {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error(`API ${res.status}`);
+      if (!res.ok) throw new Error("Failed");
       setConfirmErase(false);
       setConsents({});
       setContacts([]);
-      setNotice("All personal data, consents, scans, contacts, and tokens have been erased from Supabase.");
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Erasure failed.");
+      setNotice(hi ? "आपका सभी सहेजा गया डेटा हटा दिया गया।" : "All stored personal data has been deleted.");
+    } catch {
+      setNotice(hi ? "डेटा हटाने में समस्या आई।" : "Could not delete data right now.");
     } finally {
       setBusy(false);
     }
@@ -186,14 +187,14 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl space-y-6 px-6 py-12 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "नियंत्रण और सहमति" : "Controls & Consent"}
-        title={hi ? "सेटिंग्स और अनुमतियाँ" : "Settings & Permissions"}
+        eyebrow={hi ? "आपका नियंत्रण" : "Your Controls"}
+        title={hi ? "सेटिंग्स और अनुमतियाँ" : "Settings"}
         subtitle={
           hi
-            ? "थीम, भाषा, सहमति स्कोप, विश्वसनीय SOS कॉन्टैक्ट और अपना डेटा हटाने के विकल्प।"
-            : "Manage theme, language, live consent toggles, trusted SOS contacts, and DPDP data erasure."
+            ? "थीम, भाषा, अनुमतियाँ, विश्वसनीय कॉन्टैक्ट और डेटा हटाने के विकल्प।"
+            : "Manage appearance, language, permissions, trusted contacts, and stored data."
         }
       />
 
@@ -206,7 +207,7 @@ export default function SettingsPage() {
       {/* Appearance & Language */}
       <section className="fl-card grid gap-6 p-6 sm:grid-cols-2">
         <div className="space-y-3">
-          <h2 className="text-base font-semibold text-fg">{t.theme.label}</h2>
+          <h2 className="font-heading text-base font-semibold text-fg">{t.theme.label}</h2>
           <div className="flex flex-wrap gap-2">
             {themes.map((opt) => (
               <button
@@ -214,9 +215,9 @@ export default function SettingsPage() {
                 type="button"
                 onClick={() => setMode(opt.id)}
                 aria-pressed={mode === opt.id}
-                className={`fl-focus-ring h-11 rounded-full border px-4 text-sm font-medium ${
+                className={`fl-focus-ring h-10 rounded-lg border px-4 text-sm font-medium ${
                   mode === opt.id
-                    ? "border-border-strong bg-primary text-primary-fg"
+                    ? "border-primary bg-primary text-primary-fg"
                     : "border-border bg-bg text-fg hover:border-border-strong"
                 }`}
               >
@@ -227,7 +228,7 @@ export default function SettingsPage() {
         </div>
 
         <div className="space-y-3">
-          <h2 className="text-base font-semibold text-fg">{hi ? "भाषा" : "Language"}</h2>
+          <h2 className="font-heading text-base font-semibold text-fg">{hi ? "भाषा" : "Language"}</h2>
           <div className="flex flex-wrap gap-2">
             {(["en", "hi"] as const).map((code) => (
               <button
@@ -235,9 +236,9 @@ export default function SettingsPage() {
                 type="button"
                 onClick={() => setLang(code)}
                 aria-pressed={lang === code}
-                className={`fl-focus-ring h-11 rounded-full border px-4 text-sm font-medium ${
+                className={`fl-focus-ring h-10 rounded-lg border px-4 text-sm font-medium ${
                   lang === code
-                    ? "border-border-strong bg-primary text-primary-fg"
+                    ? "border-primary bg-primary text-primary-fg"
                     : "border-border bg-bg text-fg hover:border-border-strong"
                 }`}
               >
@@ -251,41 +252,49 @@ export default function SettingsPage() {
       {/* Account */}
       <section className="fl-card flex flex-wrap items-center justify-between gap-3 p-6">
         <div>
-          <h2 className="text-base font-semibold text-fg">Firebase Auth</h2>
+          <h2 className="font-heading text-base font-semibold text-fg">
+            {hi ? "खाता" : "Account"}
+          </h2>
           <p className="text-sm text-fg-muted">
-            {configured
-              ? user
-                ? `Signed in: ${user.email ?? user.phoneNumber ?? user.uid}`
-                : "Sign in to sync consents, contacts, and data erasure."
-              : "Awaiting Firebase keys in web/.env.local."}
+            {user
+              ? profile?.display_name || user.displayName || profile?.email_masked || user.email || "Signed in"
+              : hi
+              ? "अपनी सेटिंग्स और इतिहास सहेजने के लिए साइन इन करें।"
+              : "Sign in to sync permissions, trusted contacts, and history."}
           </p>
         </div>
-        {user ? (
-          <button
-            type="button"
-            onClick={signOut}
-            className="fl-focus-ring h-11 rounded-full border border-border bg-bg px-5 text-sm font-semibold text-fg hover:border-border-strong"
-          >
-            {t.nav.signOut}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={async () => {
-              const err = await signInWithGoogle();
-              if (err) setNotice(err);
-            }}
-            className="fl-focus-ring h-11 rounded-full bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover"
-          >
-            {t.nav.signIn}
-          </button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {user ? (
+            <>
+              <Link
+                href="/signin?edit=1"
+                className="fl-focus-ring inline-flex h-10 items-center rounded-full border border-border bg-bg px-4 text-sm font-medium text-fg hover:border-border-strong"
+              >
+                {t.nav.profile}
+              </Link>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="fl-focus-ring h-10 rounded-full border border-border bg-bg px-4 text-sm font-medium text-fg hover:border-border-strong"
+              >
+                {t.nav.signOut}
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/signin"
+              className="fl-focus-ring inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover"
+            >
+              {t.nav.signIn}
+            </Link>
+          )}
+        </div>
       </section>
 
-      {/* Live Consent Toggles */}
+      {/* Permissions */}
       <section className="fl-card space-y-4 p-6">
-        <h2 className="text-base font-semibold text-fg">
-          {hi ? "लाइव अनुमतियाँ और सहमति" : "Live Permissions & Consent Toggles"}
+        <h2 className="font-heading text-base font-semibold text-fg">
+          {hi ? "अनुमतियाँ और सहमति" : "Permissions & Consent"}
         </h2>
         <div className="divide-y divide-border">
           {PERMISSION_ITEMS.map((item) => {
@@ -293,7 +302,7 @@ export default function SettingsPage() {
             return (
               <div key={item.scope} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
-                  <p className="text-sm font-semibold text-fg">{hi ? item.titleHi : item.titleEn}</p>
+                  <p className="text-sm font-medium text-fg">{hi ? item.titleHi : item.titleEn}</p>
                   <p className="max-w-xl text-xs leading-relaxed text-fg-muted">
                     {hi ? item.descHi : item.descEn}
                   </p>
@@ -306,9 +315,9 @@ export default function SettingsPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => void updateConsent(item.scope, opt)}
-                        className={`fl-focus-ring h-9 rounded-full border px-3 text-xs font-semibold capitalize ${
+                        className={`fl-focus-ring h-9 rounded-lg border px-3 text-xs font-medium capitalize ${
                           current === opt
-                            ? "border-border-strong bg-primary text-primary-fg"
+                            ? "border-primary bg-primary text-primary-fg"
                             : "border-border bg-bg text-fg-muted hover:border-border-strong"
                         }`}
                       >
@@ -317,8 +326,8 @@ export default function SettingsPage() {
                     ))}
                   </div>
                 ) : (
-                  <span className="rounded-full border border-border bg-bg px-3 py-1 text-xs text-fg-muted">
-                    Sign in to toggle
+                  <span className="text-xs text-fg-muted">
+                    {hi ? "बदलने के लिए साइन इन करें" : "Sign in to manage"}
                   </span>
                 )}
               </div>
@@ -330,14 +339,14 @@ export default function SettingsPage() {
       {/* Trusted SOS Contacts */}
       <section className="fl-card space-y-4 p-6">
         <div className="space-y-1">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+          <h2 className="flex items-center gap-2 font-heading text-base font-semibold text-fg">
             <UserCheck className="h-5 w-5 text-primary" aria-hidden="true" />
-            <span>{hi ? "विश्वसनीय SOS कॉन्टैक्ट (अधिकतम 5)" : "Trusted SOS Contacts (max 5)"}</span>
+            <span>{hi ? "विश्वसनीय SOS कॉन्टैक्ट (अधिकतम 5)" : "Trusted SOS contacts (max 5)"}</span>
           </h2>
           <p className="text-xs text-fg-muted">
             {hi
-              ? "फ़ोन नंबर Supabase में एन्क्रिप्टेड रूप से सहेजे जाते हैं। स्वचालित SMS के लिए बाहरी SMS गेटवे या Android ऐप आवश्यक है।"
-              : "Phone numbers are encrypted at rest in Supabase via Fernet. Automated SMS dispatch requires an SMS gateway or Android native SMS."}
+              ? "नंबर सुरक्षित रूप से सहेजे जाते हैं और केवल आपके SOS अलर्ट के लिए उपयोग होते हैं।"
+              : "Phone numbers are stored encrypted and used only when you trigger an SOS alert."}
           </p>
         </div>
 
@@ -348,25 +357,25 @@ export default function SettingsPage() {
                 type="text"
                 value={cName}
                 onChange={(e) => setCName(e.target.value)}
-                placeholder={hi ? "नाम (जैसे माँ)" : "Name (e.g. Mom)"}
+                placeholder={hi ? "नाम" : "Name"}
                 required
-                className="fl-focus-ring h-11 rounded-xl border border-border bg-bg px-3 text-xs text-fg"
+                className="fl-focus-ring h-11 rounded-lg border border-border bg-bg px-3 text-sm text-fg"
               />
               <input
                 type="tel"
                 value={cPhone}
                 onChange={(e) => setCPhone(e.target.value)}
-                placeholder="+919876543210"
+                placeholder="+91..."
                 required
-                className="fl-focus-ring h-11 rounded-xl border border-border bg-bg px-3 text-xs text-fg"
+                className="fl-focus-ring h-11 rounded-lg border border-border bg-bg px-3 text-sm text-fg"
               />
               <button
                 type="submit"
                 disabled={busy}
-                className="fl-focus-ring inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-xs font-semibold text-primary-fg hover:bg-primary-hover"
+                className="fl-focus-ring inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-fg hover:bg-primary-hover"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>{hi ? "कॉन्टैक्ट जोड़ें" : "Add Contact"}</span>
+                <span>{hi ? "जोड़ें" : "Add"}</span>
               </button>
             </form>
 
@@ -375,14 +384,14 @@ export default function SettingsPage() {
                 {contacts.map((c) => (
                   <li key={c.id} className="flex items-center justify-between py-2.5 text-sm">
                     <span>
-                      <strong className="text-fg">{c.name}</strong>{" "}
+                      <strong className="font-medium text-fg">{c.name}</strong>{" "}
                       <span className="font-mono text-xs text-fg-muted">{c.phone_masked}</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => void removeTrustedContact(c.id)}
                       aria-label={`Remove ${c.name}`}
-                      className="fl-focus-ring flex h-9 w-9 items-center justify-center rounded-full border border-border text-red-400 hover:bg-red-500/10"
+                      className="fl-focus-ring flex h-9 w-9 items-center justify-center rounded-lg border border-border text-red-400 hover:bg-red-500/10"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -390,23 +399,27 @@ export default function SettingsPage() {
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-fg-muted">No trusted contacts added yet.</p>
+              <p className="text-xs text-fg-muted">
+                {hi ? "अभी कोई कॉन्टैक्ट नहीं जोड़ा गया है।" : "No trusted contacts added yet."}
+              </p>
             )}
           </>
         ) : (
-          <p className="text-xs text-fg-muted">Sign in to manage trusted SOS contacts.</p>
+          <p className="text-xs text-fg-muted">
+            {hi ? "कॉन्टैक्ट जोड़ने के लिए साइन इन करें।" : "Sign in to manage trusted contacts."}
+          </p>
         )}
       </section>
 
-      {/* DPDP Erasure */}
-      <section className="fl-card space-y-3 border-red-500/40 p-6">
-        <h2 className="text-base font-semibold text-fg">
-          {hi ? "मेरा सारा डेटा हटाएँ (DPDP अधिनियम 2023)" : "Delete all my data (DPDP Act 2023)"}
+      {/* Delete All Data */}
+      <section className="fl-card space-y-3 border-red-500/30 p-6">
+        <h2 className="font-heading text-base font-semibold text-fg">
+          {hi ? "मेरा सारा डेटा हटाएँ" : "Delete all my data"}
         </h2>
         <p className="text-xs text-fg-muted">
           {hi
-            ? "आपके सभी सहेजे गए स्कैन, सहमतियाँ, विश्वसनीय कॉन्टैक्ट, क्रेडिट और Gmail टोकन स्थायी रूप से हटा दिए जाएंगे।"
-            : "Permanently deletes your stored scans, consents, trusted contacts, credit ledger, and Gmail connection tokens from Supabase."}
+            ? "आपके सभी सहेजे गए स्कैन, सहमतियाँ, विश्वसनीय कॉन्टैक्ट और Gmail कनेक्शन स्थायी रूप से हटा दिए जाएँगे।"
+            : "Permanently deletes your saved scans, consents, trusted contacts, and connected email tokens."}
         </p>
         {user ? (
           confirmErase ? (
@@ -415,14 +428,14 @@ export default function SettingsPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => void eraseAllData()}
-                className="fl-focus-ring h-11 rounded-full bg-red-700 px-5 text-xs font-semibold text-white hover:bg-red-600"
+                className="fl-focus-ring h-10 rounded-full bg-red-700 px-5 text-xs font-semibold text-white hover:bg-red-600"
               >
-                {hi ? "हाँ, सब स्थायी रूप से हटाएँ" : "Yes, permanently erase all data"}
+                {hi ? "हाँ, सब हटाएँ" : "Yes, delete everything"}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmErase(false)}
-                className="fl-focus-ring h-11 rounded-full border border-border bg-bg px-5 text-xs font-semibold text-fg"
+                className="fl-focus-ring h-10 rounded-full border border-border bg-bg px-5 text-xs font-medium text-fg"
               >
                 {hi ? "रद्द करें" : "Cancel"}
               </button>
@@ -431,13 +444,15 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={() => setConfirmErase(true)}
-              className="fl-focus-ring h-11 rounded-full border border-red-500/50 px-5 text-xs font-semibold text-red-400 hover:bg-red-500/10"
+              className="fl-focus-ring h-10 rounded-full border border-red-500/40 px-5 text-xs font-semibold text-red-400 hover:bg-red-500/10"
             >
-              {hi ? "सारा व्यक्तिगत डेटा हटाएँ" : "Delete all my data"}
+              {hi ? "सारा डेटा हटाएँ" : "Delete all my data"}
             </button>
           )
         ) : (
-          <p className="text-xs text-fg-muted">Sign in first to erase account data.</p>
+          <p className="text-xs text-fg-muted">
+            {hi ? "डेटा हटाने के लिए पहले साइन इन करें।" : "Sign in first to manage account data."}
+          </p>
         )}
       </section>
     </div>

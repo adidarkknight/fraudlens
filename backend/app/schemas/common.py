@@ -31,6 +31,8 @@ class UserOut(BaseModel):
     id: str
     email_masked: Optional[str] = None
     phone_masked: Optional[str] = None
+    display_name: Optional[str] = None
+    city: Optional[str] = None
     role: UserRole
     lang: str
     theme: str
@@ -40,6 +42,8 @@ class UserOut(BaseModel):
 class PreferencesUpdate(BaseModel):
     lang: Optional[Literal["en", "hi"]] = None
     theme: Optional[Literal["light", "dark", "system"]] = None
+    display_name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    city: Optional[str] = Field(default=None, max_length=100)
 
 
 class ConsentOut(BaseModel):
