@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -203,20 +204,29 @@ def start_gmail_connect(
     return GmailConnectStartOut(auth_url=build_google_oauth_url(state), scope=GMAIL_READONLY_SCOPE)
 
 
-@router.get("/connect/callback", summary="Handle Google OAuth callback and store encrypted tokens")
+@router.get("/connect/callback", summary="Handle Google OAuth callback, store encrypted tokens, and redirect back to web UI")
 async def gmail_connect_callback(
     code: str = Query(...),
     state: str = Query(...),
     db: Session = Depends(get_db),
-) -> dict:
+):
+    frontend_base = get_settings().cors_origin_list[0].rstrip("/") if get_settings().cors_origin_list else "http://localhost:3000"
     user_id = verify_signed_oauth_state(state)
     if not user_id:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired OAuth state.")
+        return RedirectResponse(url=f"{frontend_base}/scan?tab=gmail&gmail=invalid_state", status_code=302)
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+        return RedirectResponse(url=f"{frontend_base}/scan?tab=gmail&gmail=user_not_found", status_code=302)
 
-    tokens = await exchange_code_for_tokens(code)
+    try:
+        tokens = await exchange_code_for_tokens(code)
+    except Exception:
+        # Handle single-use authorization code reload cleanly instead of HTTP 500
+        existing = db.query(GmailConnection).filter(GmailConnection.user_id == user.id).first()
+        if existing and existing.status == "connected":
+            return RedirectResponse(url=f"{frontend_base}/scan?tab=gmail&gmail=connected", status_code=302)
+        return RedirectResponse(url=f"{frontend_base}/scan?tab=gmail&gmail=error", status_code=302)
+
     access_token = tokens.get("access_token", "")
     refresh_token = tokens.get("refresh_token")
     email_addr = await fetch_gmail_profile_email(access_token) if access_token else None
@@ -252,7 +262,7 @@ async def gmail_connect_callback(
         )
     )
     db.commit()
-    return {"connected": True, "email_masked": conn.email_masked, "scope": GMAIL_READONLY_SCOPE}
+    return RedirectResponse(url=f"{frontend_base}/scan?tab=gmail&gmail=connected", status_code=302)
 
 
 @router.patch("/mode", response_model=GmailStatusOut, summary="Switch between scanning selected emails or periodic new-email checks")

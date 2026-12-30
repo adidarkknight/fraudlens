@@ -51,6 +51,10 @@ export function GmailPanel() {
   );
   const [attachments, setAttachments] = useState("kyc_form.apk, statement.pdf.exe");
   const [verdict, setVerdict] = useState<EmailVerdictOut | null>(null);
+  const [inbox, setInbox] = useState<{ id: string; from_header: string; subject: string; date: string; snippet: string }[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [scanResults, setScanResults] = useState<EmailVerdictOut[]>([]);
+  const [inboxBusy, setInboxBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
@@ -90,6 +94,51 @@ export function GmailPanel() {
     }
     const data = (await res.json()) as { auth_url: string };
     window.location.href = data.auth_url;
+  };
+
+  const handleLoadInbox = async () => {
+    setInboxBusy(true);
+    setActionMsg(null);
+    try {
+      const token = await getIdToken();
+      if (!token) return;
+      const res = await fetch(`${API_BASE_URL}/gmail/messages?limit=10`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 409) {
+        setStatus((s) => (s ? { ...s, connection_status: "reconnect_required" } : s));
+        setActionMsg("Gmail session expired. Please click Reconnect Gmail.");
+        return;
+      }
+      if (!res.ok) throw new Error(`API ${res.status}`);
+      setInbox((await res.json()) as { id: string; from_header: string; subject: string; date: string; snippet: string }[]);
+    } catch (err) {
+      setActionMsg(err instanceof Error ? err.message : "Could not load Gmail inbox.");
+    } finally {
+      setInboxBusy(false);
+    }
+  };
+
+  const handleScanSelected = async () => {
+    if (selectedIds.length === 0) return;
+    setInboxBusy(true);
+    setActionMsg(null);
+    try {
+      const token = await getIdToken();
+      if (!token) return;
+      const res = await fetch(`${API_BASE_URL}/gmail/scan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ message_ids: selectedIds, lang }),
+      });
+      if (!res.ok) throw new Error(`API ${res.status}`);
+      setScanResults((await res.json()) as EmailVerdictOut[]);
+      setActionMsg("Selected email(s) scanned. Only verdicts & reasons were stored — never full emails.");
+    } catch (err) {
+      setActionMsg(err instanceof Error ? err.message : "Gmail scan failed.");
+    } finally {
+      setInboxBusy(false);
+    }
   };
 
   const handleDisconnect = async () => {
@@ -205,7 +254,83 @@ export function GmailPanel() {
           />
         ) : null}
 
-        {actionMsg ? <p className="text-xs text-amber-500">{actionMsg}</p> : null}
+        {actionMsg ? <p className="text-xs text-primary">{actionMsg}</p> : null}
+
+        {status?.connection_status === "connected" ? (
+          <div className="space-y-3 border-t border-border pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-fg">
+                Connected: {status.email_masked ?? "Gmail account"} (read-only)
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={inboxBusy}
+                  onClick={() => void handleLoadInbox()}
+                  className="fl-focus-ring inline-flex h-9 items-center rounded-full border border-border-strong bg-surface-tint px-4 text-xs font-semibold text-primary disabled:opacity-50"
+                >
+                  {inboxBusy ? "Loading…" : "Load recent emails"}
+                </button>
+                {selectedIds.length > 0 ? (
+                  <button
+                    type="button"
+                    disabled={inboxBusy}
+                    onClick={() => void handleScanSelected()}
+                    className="fl-focus-ring inline-flex h-9 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-fg disabled:opacity-50"
+                  >
+                    Scan selected ({selectedIds.length})
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {inbox.length > 0 ? (
+              <div className="divide-y divide-border rounded-xl border border-border bg-bg">
+                {inbox.map((m) => {
+                  const checked = selectedIds.includes(m.id);
+                  return (
+                    <label key={m.id} className="flex cursor-pointer items-start gap-3 p-3 text-xs hover:bg-surface">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setSelectedIds((prev) =>
+                            checked ? prev.filter((x) => x !== m.id) : [...prev, m.id]
+                          )
+                        }
+                        className="mt-1"
+                      />
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <p className="truncate font-semibold text-fg">{m.subject}</p>
+                        <p className="truncate text-fg-muted">{m.from_header}</p>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {scanResults.map((v) => (
+              <div key={v.subject + v.total_score} className="space-y-2 rounded-xl border border-border-strong bg-bg p-4 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <SeverityBadge level={v.level} />
+                  <span className="font-bold text-fg">{v.total_score}/100</span>
+                  <span className="truncate font-semibold text-fg">{v.subject}</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <span className="rounded-full border border-border px-2 py-0.5">SPF: {v.spf}</span>
+                  <span className="rounded-full border border-border px-2 py-0.5">DKIM: {v.dkim}</span>
+                  <span className="rounded-full border border-border px-2 py-0.5">DMARC: {v.dmarc}</span>
+                </div>
+                <ul className="space-y-1 text-fg-muted">
+                  {(hi ? v.reasons_hi : v.reasons_en).map((r) => (
+                    <li key={r}>• {r}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </section>
 
       {/* Real Email Header / Phishing Preview Tester */}

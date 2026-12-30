@@ -69,6 +69,11 @@ function ScanWorkspace() {
   );
 
   useEffect(() => {
+    const tabParam = searchParams.get("tab");
+    if (tabParam === "gmail") {
+      setMode("gmail");
+      return;
+    }
     const q = searchParams.get("q");
     if (q) {
       setText(q);
