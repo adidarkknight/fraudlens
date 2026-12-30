@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FraudLens</string>
+    <string name="channel_sms_name">Unknown SMS Alerts</string>
+    <string name="channel_sms_desc">Consent prompts and risk results for SMS from unsaved numbers.</string>
+    <string name="channel_calls_name">Unknown Call Warnings</string>
+    <string name="channel_calls_desc">Risk warnings and actions for incoming calls from unknown numbers.</string>
+    <string name="unknown_sms_title">Unknown number. Check this message?</string>
+    <string name="action_check_once">Check once</string>
+    <string name="action_always_check">Always check unknown</string>
+    <string name="action_no">No</string>
+    <string name="action_block_next">Block next time</string>
+    <string name="action_report">Report</string>
+    <string name="action_check_details">Check details</string>
+    <string name="sos_hold_label">Hold SOS (1930)</string>
+</resources>
