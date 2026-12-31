@@ -12,7 +12,10 @@ WORKDIR /app
 RUN addgroup --system fraudlens && adduser --system --ingroup fraudlens fraudlens
 
 COPY requirements.txt .
-RUN pip install --upgrade pip && pip install -r requirements.txt \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --upgrade pip && pip install -r requirements.txt \
     && playwright install --with-deps chromium \
     && chmod -R a+rX /ms-playwright
 
