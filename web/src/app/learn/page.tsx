@@ -190,8 +190,8 @@ export default function LearnPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-6 py-10 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "सीखें और सतर्क रहें" : "Learn"}
-        title={hi ? "धोखाधड़ी कैसे होती है — संक्षिप्त कहानियाँ" : "How fraud happens"}
+        eyebrow={lang === "mr" ? "शिका आणि सावध रहा" : hi ? "सीखें और सतर्क रहें" : "Learn"}
+        title={lang === "mr" ? "फसवणूक कशी होते" : hi ? "धोखाधड़ी कैसे होती है — संक्षिप्त कहानियाँ" : "How fraud happens"}
       />
 
       {/* Story Picker */}

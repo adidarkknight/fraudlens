@@ -104,8 +104,8 @@ export default function RiskProfilePage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-6 py-10 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "व्यक्तिगत जाँच" : "Risk Profile"}
-        title={hi ? "अपनी डिजिटल सुरक्षा आदतें जानें" : "Check your personal risk profile"}
+        eyebrow={lang === "mr" ? "वैयक्तिक तपासणी" : hi ? "व्यक्तिगत जाँच" : "Risk Profile"}
+        title={lang === "mr" ? "तुमच्या डिजिटल सुरक्षा सवयी तपासा" : hi ? "अपनी डिजिटल सुरक्षा आदतें जानें" : "Check your personal risk profile"}
         subtitle={
           hi
             ? "5 आसान सवालों के उत्तर दें और अपनी जोखिम श्रेणी (कम / मध्यम / उच्च) व व्यावहारिक सुझाव पाएँ।"

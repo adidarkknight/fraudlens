@@ -4,6 +4,7 @@ import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link2, MessageSquareText, SearchCheck } from "lucide-react";
 import { useAuth, useLang } from "@/components/providers";
+import { tr } from "@/lib/i18n";
 import { scanLink, scanMessage, type ScanResultOut } from "@/lib/api";
 import { PageHeader } from "@/components/ui";
 import { ScanResultPanel } from "@/components/scan-result-panel";
@@ -79,15 +80,15 @@ function ScanWorkspace() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-6 py-12 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "स्कैन केंद्र" : "Scan Center"}
-        title={hi ? "संदेश या लिंक की जाँच करें" : "Check a message or link"}
+        eyebrow={tr(lang, "Scan Center", "स्कैन केंद्र", "स्कॅन केंद्र")}
+        title={tr(lang, "Check a message or link", "संदेश या लिंक की जाँच करें", "मेसेज किंवा लिंक तपासा")}
       />
 
       {/* Mode Switch */}
       <div className="flex flex-wrap gap-2">
         {[
-          { id: "message" as const, label: hi ? "संदेश / SMS" : "Message / SMS", icon: MessageSquareText },
-          { id: "link" as const, label: hi ? "लिंक जाँच" : "Link only", icon: Link2 },
+          { id: "message" as const, label: tr(lang, "Message / SMS", "संदेश / SMS", "मेसेज / SMS"), icon: MessageSquareText },
+          { id: "link" as const, label: tr(lang, "Link only", "लिंक जाँच", "फक्त लिंक"), icon: Link2 },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = mode === tab.id;
@@ -114,12 +115,8 @@ function ScanWorkspace() {
         <div>
           <label htmlFor="scan-textarea" className="mb-2 block text-sm font-medium text-fg">
             {mode === "link"
-              ? hi
-                ? "संदिग्ध लिंक पेस्ट करें"
-                : "Paste the suspicious link"
-              : hi
-              ? "संदिग्ध संदेश पेस्ट करें"
-              : "Paste the suspicious message"}
+              ? tr(lang, "Paste the suspicious link", "संदिग्ध लिंक पेस्ट करें", "संशयित लिंक पेस्ट करा")
+              : tr(lang, "Paste the suspicious message", "संदिग्ध संदेश पेस्ट करें", "संशयित मेसेज पेस्ट करा")}
           </label>
           {mode === "link" ? (
             <input
@@ -136,11 +133,12 @@ function ScanWorkspace() {
               rows={5}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder={
-                hi
-                  ? "यहाँ संदिग्ध SMS, WhatsApp संदेश या ईमेल अंश पेस्ट करें…"
-                  : "Paste an SMS, WhatsApp message, or email excerpt here…"
-              }
+              placeholder={tr(
+                lang,
+                "Paste an SMS, WhatsApp message, or email excerpt here…",
+                "यहाँ संदिग्ध SMS, WhatsApp संदेश या ईमेल अंश पेस्ट करें…",
+                "येथे संशयित SMS, WhatsApp मेसेज किंवा ईमेल मजकूर पेस्ट करा…"
+              )}
               className="fl-focus-ring w-full rounded-lg border border-border bg-bg p-4 text-sm text-fg placeholder:text-fg-muted"
             />
           )}
@@ -154,7 +152,9 @@ function ScanWorkspace() {
           >
             <SearchCheck className="h-4 w-4" aria-hidden="true" />
             <span>
-              {busy ? (hi ? "जाँच जारी…" : "Checking…") : hi ? "अभी जाँचें" : "Check now"}
+              {busy
+                ? tr(lang, "Checking…", "जाँच जारी…", "तपासणी सुरू…")
+                : tr(lang, "Check now", "अभी जाँचें", "आता तपासा")}
             </span>
           </button>
         </div>

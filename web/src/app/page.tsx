@@ -15,6 +15,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useAuth, useLang, useTheme } from "@/components/providers";
+import { tr } from "@/lib/i18n";
 import { HomeGmailDashboard } from "@/components/home-gmail-dashboard";
 import { SlideReveal } from "@/components/slide-reveal";
 import { API_BASE_URL } from "@/lib/api";
@@ -176,10 +177,10 @@ export default function HomePage() {
       <section id="quick-checks" className="mx-auto w-full max-w-6xl px-5 pt-16 pb-16 sm:px-8">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <h2 className="font-heading text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-            {hi ? "तुरंत जाँच" : "Quick checks"}
+            {tr(lang, "Quick checks", "तुरंत जाँच", "त्वरित तपासणी")}
           </h2>
           <p className="text-xs text-fg-muted">
-            {hi ? "कोई भी टूल चुनते ही उसका पेज खुलेगा।" : "Pick a tool to open it."}
+            {tr(lang, "Pick a tool to open it.", "कोई भी टूल चुनते ही उसका पेज खुलेगा।", "कोणतेही साधन निवडताच त्याचे पेज उघडेल.")}
           </p>
         </div>
 
@@ -194,10 +195,10 @@ export default function HomePage() {
                 </span>
                 <div>
                   <h3 className="font-heading text-base font-semibold text-fg">
-                    {hi ? "मैसेज व लिंक जाँच" : "Message & link check"}
+                    {tr(lang, "Message & link check", "मैसेज व लिंक जाँच", "मेसेज व लिंक तपासणी")}
                   </h3>
                   <p className="text-xs text-fg-muted">
-                    {hi ? "SMS, ईमेल या संदिग्ध लिंक" : "SMS, email, or suspicious link"}
+                    {tr(lang, "SMS, email, or suspicious link", "SMS, ईमेल या संदिग्ध लिंक", "SMS, ईमेल किंवा संशयित लिंक")}
                   </p>
                 </div>
               </div>
@@ -205,19 +206,19 @@ export default function HomePage() {
                 href="/scan"
                 className="fl-focus-ring shrink-0 text-xs font-medium text-primary hover:underline"
               >
-                {hi ? "खोलें →" : "Open →"}
+                {tr(lang, "Open →", "खोलें →", "उघडा →")}
               </Link>
             </div>
             <form onSubmit={handleQuickScan} className="mt-4 flex flex-col gap-2 sm:flex-row">
               <label htmlFor="home-quick-scan" className="sr-only">
-                {hi ? "मैसेज या लिंक पेस्ट करें" : "Paste message or link"}
+                {tr(lang, "Paste message or link", "मैसेज या लिंक पेस्ट करें", "मेसेज किंवा लिंक पेस्ट करा")}
               </label>
               <input
                 id="home-quick-scan"
                 type="text"
                 value={quickScanText}
                 onChange={(e) => setQuickScanText(e.target.value)}
-                placeholder={hi ? "मैसेज या लिंक पेस्ट करें…" : "Paste message or link…"}
+                placeholder={tr(lang, "Paste message or link…", "मैसेज या लिंक पेस्ट करें…", "मेसेज किंवा लिंक पेस्ट करा…")}
                 className="fl-focus-ring h-10 min-w-0 flex-1 rounded-xl border border-border bg-bg/90 px-3.5 text-sm text-fg placeholder:text-fg-muted"
               />
               <button
@@ -240,10 +241,10 @@ export default function HomePage() {
                 </span>
                 <div>
                   <h3 className="font-heading text-base font-semibold text-fg">
-                    {hi ? "पेमेंट गार्ड" : "Payment Guard"}
+                    {tr(lang, "Payment Guard", "पेमेंट गार्ड", "पेमेंट गार्ड")}
                   </h3>
                   <p className="text-xs text-fg-muted">
-                    {hi ? "भुगतान से पहले QR स्कैन करें या UPI ID लिखें" : "Scan a UPI QR or enter a UPI ID before paying"}
+                    {tr(lang, "Scan a UPI QR or enter a UPI ID before paying", "भुगतान से पहले QR स्कैन करें या UPI ID लिखें", "पेमेंटपूर्वी QR स्कॅन करा किंवा UPI ID टाका")}
                   </p>
                 </div>
               </div>
@@ -251,19 +252,19 @@ export default function HomePage() {
                 href="/payment-guard"
                 className="fl-focus-ring shrink-0 text-xs font-medium text-primary hover:underline"
               >
-                {hi ? "खोलें →" : "Open →"}
+                {tr(lang, "Open →", "खोलें →", "उघडा →")}
               </Link>
             </div>
             <form onSubmit={handleQuickUpi} className="mt-4 flex flex-col gap-2 sm:flex-row">
               <label htmlFor="home-quick-upi" className="sr-only">
-                {hi ? "UPI ID लिखें" : "Enter UPI ID"}
+                {tr(lang, "Enter UPI ID", "UPI ID लिखें", "UPI ID टाका")}
               </label>
               <input
                 id="home-quick-upi"
                 type="text"
                 value={quickUpi}
                 onChange={(e) => setQuickUpi(e.target.value)}
-                placeholder={hi ? "name@okaxis या merchant@upi" : "name@okaxis or merchant@upi"}
+                placeholder={tr(lang, "name@okaxis or merchant@upi", "name@okaxis या merchant@upi", "name@okaxis किंवा merchant@upi")}
                 className="fl-focus-ring h-10 min-w-0 flex-1 rounded-xl border border-border bg-bg/90 px-3.5 text-sm text-fg placeholder:text-fg-muted"
               />
               <Link
@@ -271,7 +272,7 @@ export default function HomePage() {
                 className="fl-focus-ring inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-bg/80 px-4 text-sm font-medium text-fg hover:bg-surface-elevated"
               >
                 <QrCode className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>{hi ? "QR स्कैन" : "Scan QR"}</span>
+                <span>{tr(lang, "Scan QR", "QR स्कैन", "QR स्कॅन")}</span>
               </Link>
               <button
                 type="submit"
@@ -296,7 +297,7 @@ export default function HomePage() {
                     {t.nav.callFlags}
                   </h3>
                   <p className="text-xs text-fg-muted">
-                    {hi ? "अनजान नंबर की जाँच करें" : "Look up an unknown phone number"}
+                    {tr(lang, "Look up an unknown phone number", "अनजान नंबर की जाँच करें", "अनोळखी फोन नंबर तपासा")}
                   </p>
                 </div>
               </div>
@@ -304,12 +305,12 @@ export default function HomePage() {
                 href="/call-flags"
                 className="fl-focus-ring shrink-0 text-xs font-medium text-primary hover:underline"
               >
-                {hi ? "खोलें →" : "Open →"}
+                {tr(lang, "Open →", "खोलें →", "उघडा →")}
               </Link>
             </div>
             <form onSubmit={handleQuickCall} className="mt-4 flex flex-col gap-2 sm:flex-row">
               <label htmlFor="home-quick-call" className="sr-only">
-                {hi ? "फ़ोन नंबर लिखें" : "Enter phone number"}
+                {tr(lang, "Enter phone number", "फ़ोन नंबर लिखें", "फोन नंबर टाका")}
               </label>
               <input
                 id="home-quick-call"
@@ -323,7 +324,7 @@ export default function HomePage() {
                 type="submit"
                 className="fl-focus-ring inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover"
               >
-                {hi ? "नंबर जाँचें" : "Check number"}
+                {tr(lang, "Check number", "नंबर जाँचें", "नंबर तपासा")}
               </button>
             </form>
           </article>
@@ -339,10 +340,10 @@ export default function HomePage() {
                 </span>
                 <div>
                   <h3 className="font-heading text-base font-semibold text-fg">
-                    {hi ? "पैसे कट गए?" : "Lost money?"}
+                    {tr(lang, "Lost money?", "पैसे कट गए?", "पैसे गेले?")}
                   </h3>
                   <p className="text-xs text-fg-muted">
-                    {hi ? "पहले 1930 पर कॉल करें, फिर शिकायत रिपोर्ट बनाएँ।" : "Call 1930 first, then prepare your report."}
+                    {tr(lang, "Call 1930 first, then prepare your report.", "पहले 1930 पर कॉल करें, फिर शिकायत रिपोर्ट बनाएँ।", "आधी 1930 वर कॉल करा, नंतर तक्रार तयार करा.")}
                   </p>
                 </div>
               </div>
@@ -358,7 +359,7 @@ export default function HomePage() {
                   href="/report"
                   className="fl-focus-ring inline-flex h-9 items-center gap-1.5 rounded-full border border-border-strong bg-bg/80 px-4 text-xs font-semibold text-fg hover:bg-surface-elevated"
                 >
-                  <span>{hi ? "रिपोर्ट बनाएँ" : "Build report"}</span>
+                  <span>{tr(lang, "Build report", "रिपोर्ट बनाएँ", "तक्रार तयार करा")}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
@@ -375,7 +376,7 @@ export default function HomePage() {
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
                 <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{hi ? "ताज़ा खबरें" : "Recent reports"}</span>
+                <span>{tr(lang, "Recent reports", "ताज़ा खबरें", "ताज्या बातम्या")}</span>
               </div>
               <h2 className="font-heading text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {t.news.heading}
@@ -392,7 +393,7 @@ export default function HomePage() {
 
           {newsLoading ? (
             <p className="text-sm text-fg-muted">
-              {hi ? "खबरें लोड हो रही हैं…" : "Loading latest reports…"}
+              {tr(lang, "Loading latest reports…", "खबरें लोड हो रही हैं…", "ताज्या बातम्या लोड होत आहेत…")}
             </p>
           ) : news.length === 0 ? (
             <div className="fl-card p-6 text-sm text-fg-muted">
@@ -436,7 +437,7 @@ export default function HomePage() {
             </div>
           )}
           <p className="mt-6 text-xs text-fg-muted">
-            {hi ? "कोई भी जाँच पूरी सुरक्षा की गारंटी नहीं देती।" : "No check can guarantee safety."}
+            {tr(lang, "No check can guarantee safety.", "कोई भी जाँच पूरी सुरक्षा की गारंटी नहीं देती।", "कोणतीही तपासणी पूर्ण सुरक्षिततेची हमी देत नाही.")}
           </p>
         </div>
       </section>

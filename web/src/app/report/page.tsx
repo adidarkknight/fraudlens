@@ -231,7 +231,7 @@ export default function ReportPage() {
     <div className="mx-auto max-w-6xl space-y-6 px-6 py-10 lg:px-8">
       <PageHeader
         eyebrow="1930 · cybercrime.gov.in"
-        title={hi ? "रिपोर्ट और सबूत PDF बिल्डर" : "Report & Evidence Dossier Builder"}
+        title={lang === "mr" ? "तक्रार व पुरावा PDF बिल्डर" : hi ? "रिपोर्ट और सबूत PDF बिल्डर" : "Report & Evidence Dossier Builder"}
       />
 
       {/* Emergency Top Strip */}

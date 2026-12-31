@@ -61,7 +61,7 @@ export default function NewsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-6 py-12 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "भारत समाचार फ़ीड" : "India Scam Alerts"}
+        eyebrow={lang === "mr" ? "भारतातील स्कॅम बातम्या" : hi ? "भारत समाचार फ़ीड" : "India Scam Alerts"}
         title={t.news.heading}
         subtitle={t.news.subheading}
       />

@@ -11,6 +11,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { useAuth, useLang } from "@/components/providers";
+import { tr } from "@/lib/i18n";
 import { useGmailAlerts, type GmailAlertItem } from "@/components/gmail-alerts-provider";
 import { API_BASE_URL } from "@/lib/api";
 import { SeverityBadge } from "@/components/ui";
@@ -29,12 +30,42 @@ export function HomeGmailDashboard() {
   } = useGmailAlerts();
 
   const [demoPreview, setDemoPreview] = useState<GmailAlertItem[]>([]);
+  const [latestReal, setLatestReal] = useState<GmailAlertItem[]>([]);
   const [connectError, setConnectError] = useState<string | null>(null);
 
-  const showingReal = Boolean(user && connectionStatus === "connected" && alerts.length > 0);
+  const showingFlaggedReal = Boolean(user && connectionStatus === "connected" && alerts.length > 0);
+  const showingLatestReal = Boolean(user && connectionStatus === "connected" && !showingFlaggedReal && latestReal.length > 0);
+
+  // When Gmail is connected with fewer than 2 Medium/High alerts, fetch the 2 real latest inbox emails honestly
+  useEffect(() => {
+    if (!user || connectionStatus !== "connected" || alerts.length >= 2) {
+      setLatestReal([]);
+      return;
+    }
+    let active = true;
+    void (async () => {
+      const token = await getIdToken();
+      if (!token) return;
+      try {
+        const res = await fetch(`${API_BASE_URL}/gmail/alerts/latest-preview`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active && Array.isArray(data.items)) {
+          setLatestReal(data.items as GmailAlertItem[]);
+        }
+      } catch {
+        // ignore quietly
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [user, connectionStatus, alerts.length, getIdToken]);
 
   useEffect(() => {
-    if (showingReal) return;
+    if (showingFlaggedReal || showingLatestReal) return;
     let active = true;
     void fetch(`${API_BASE_URL}/gmail/alerts/demo`)
       .then((r) => (r.ok ? r.json() : null))
@@ -47,9 +78,15 @@ export function HomeGmailDashboard() {
     return () => {
       active = false;
     };
-  }, [showingReal]);
+  }, [showingFlaggedReal, showingLatestReal]);
 
-  const previewItems = showingReal ? alerts.slice(0, 3) : demoPreview;
+  const previewItems = showingFlaggedReal
+    ? alerts.length >= 2
+      ? alerts.slice(0, 3)
+      : [...alerts, ...latestReal].slice(0, 3)
+    : showingLatestReal
+    ? latestReal.slice(0, 2)
+    : demoPreview;
 
   const handleConnect = async () => {
     setConnectError(null);
@@ -89,7 +126,7 @@ export function HomeGmailDashboard() {
                 href="/gmail-alerts"
                 className="font-heading text-2xl font-bold tracking-tight text-fg hover:text-primary"
               >
-                {hi ? "Gmail अलर्ट" : "Gmail Alerts"}
+                {tr(lang, "Gmail Alerts", "Gmail अलर्ट", "Gmail अलर्ट")}
               </Link>
               {unreadCount > 0 ? (
                 <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
@@ -98,14 +135,10 @@ export function HomeGmailDashboard() {
               ) : null}
               <span className="rounded-full border border-border bg-bg px-2.5 py-0.5 text-xs font-medium text-fg-muted">
                 {connectionStatus === "connected"
-                  ? emailMasked ?? (hi ? "जुड़ा हुआ" : "Connected")
+                  ? emailMasked ?? tr(lang, "Connected", "जुड़ा हुआ", "जोडलेले")
                   : connectionStatus === "reconnect_required"
-                  ? hi
-                    ? "पुनः जोड़ें"
-                    : "Reconnect needed"
-                  : hi
-                  ? "डेमो प्रीव्यू"
-                  : "DEMO preview"}
+                  ? tr(lang, "Reconnect needed", "पुनः जोड़ें", "पुन्हा जोडा")
+                  : tr(lang, "DEMO preview", "डेमो प्रीव्यू", "डेमो प्रिव्ह्यू")}
               </span>
             </div>
           </div>
@@ -114,7 +147,7 @@ export function HomeGmailDashboard() {
             href="/gmail-alerts"
             className="fl-focus-ring inline-flex h-9 items-center gap-1.5 rounded-full border border-border-strong bg-bg/80 px-4 text-xs font-semibold text-fg transition-colors hover:bg-surface-elevated"
           >
-            <span>{hi ? "पूरा खोलें" : "Open Gmail Alerts"}</span>
+            <span>{tr(lang, "Open Gmail Alerts", "पूरा खोलें", "Gmail अलर्ट उघडा")}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
@@ -131,7 +164,11 @@ export function HomeGmailDashboard() {
                   className="fl-focus-ring flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
                 >
                   <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} aria-hidden="true" />
-                  <span>{syncing ? (hi ? "जाँच जारी…" : "Scanning…") : hi ? "पिछले 20 ईमेल जाँचें" : "Scan latest 20 emails"}</span>
+                  <span>
+                    {syncing
+                      ? tr(lang, "Scanning…", "जाँच जारी…", "तपासणी सुरू…")
+                      : tr(lang, "Scan latest 20 emails", "पिछले 20 ईमेल जाँचें", "मागील 20 ईमेल तपासा")}
+                  </span>
                 </button>
               ) : (
                 <button
@@ -142,12 +179,8 @@ export function HomeGmailDashboard() {
                   <Mail className="h-4 w-4" aria-hidden="true" />
                   <span>
                     {connectionStatus === "reconnect_required"
-                      ? hi
-                        ? "Gmail फिर से जोड़ें"
-                        : "Reconnect Gmail"
-                      : hi
-                      ? "Gmail जोड़ें"
-                      : "Connect Gmail"}
+                      ? tr(lang, "Reconnect Gmail", "Gmail फिर से जोड़ें", "Gmail पुन्हा जोडा")
+                      : tr(lang, "Connect Gmail", "Gmail जोड़ें", "Gmail जोडा")}
                   </span>
                 </button>
               )}
@@ -157,7 +190,7 @@ export function HomeGmailDashboard() {
                 className="fl-focus-ring flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-bg/80 px-4 text-sm font-medium text-fg hover:bg-surface-elevated"
               >
                 <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>{lang === "mr" ? "अलीकडील ईमेल पहा" : hi ? "हालिया ईमेल देखें" : "Load recent emails"}</span>
+                <span>{tr(lang, "Load recent emails", "हालिया ईमेल देखें", "अलीकडील ईमेल पहा")}</span>
               </Link>
 
               <Link
@@ -165,7 +198,7 @@ export function HomeGmailDashboard() {
                 className="fl-focus-ring flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg/70 px-4 text-sm font-medium text-fg hover:border-border-strong hover:bg-surface-elevated"
               >
                 <PenSquare className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>{hi ? "मैनुअल ईमेल जाँचें" : "Check email manually"}</span>
+                <span>{tr(lang, "Check email manually", "मैनुअल ईमेल जाँचें", "मॅन्युअल ईमेल तपासा")}</span>
               </Link>
 
               <Link
@@ -173,7 +206,7 @@ export function HomeGmailDashboard() {
                 className="fl-focus-ring flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg/60 px-4 text-sm font-medium text-fg-muted hover:border-border-strong hover:text-fg"
               >
                 <ShieldAlert className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>{hi ? "सभी अलर्ट देखें" : "View all alerts"}</span>
+                <span>{tr(lang, "View all alerts", "सभी अलर्ट देखें", "सर्व अलर्ट पहा")}</span>
               </Link>
             </div>
 

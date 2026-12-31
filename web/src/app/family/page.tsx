@@ -166,8 +166,8 @@ export default function FamilyPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-6 py-10 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "सहमति-आधारित सुरक्षा" : "Family Protect"}
-        title={hi ? "परिवार को सुरक्षित रखें" : "Protect family members together"}
+        eyebrow={lang === "mr" ? "फॅमिली प्रोटेक्ट" : hi ? "सहमति-आधारित सुरक्षा" : "Family Protect"}
+        title={lang === "mr" ? "कुटुंबाचे एकत्र संरक्षण करा" : hi ? "परिवार को सुरक्षित रखें" : "Protect family members together"}
       />
 
       {!user ? (

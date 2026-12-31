@@ -133,6 +133,92 @@ def _serialize_alert(a: GmailFraudAlert, other_count: int) -> dict:
     }
 
 
+@router.get("/latest-preview", summary="Offline score preview of the user's newest 2 inbox emails (no Gemini, no network URL visits)")
+async def get_latest_inbox_preview(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict:
+    conn = db.query(GmailConnection).filter(GmailConnection.user_id == current_user.id).first()
+    if not conn or conn.status != "connected":
+        return {"items": []}
+
+    token = await _ensure_access_token(conn, db)
+    try:
+        msg_ids = await list_inbox_message_ids(token, max_results=2)
+    except GmailReconnectRequired as exc:
+        conn.status = "reconnect_required"
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Your Gmail access expired. Please click Reconnect Gmail.",
+        ) from exc
+
+    if not msg_ids:
+        return {"items": []}
+
+    sem = asyncio.Semaphore(2)
+
+    async def _fetch(mid: str) -> dict:
+        async with sem:
+            return await fetch_message_with_images_for_alert_scan(token, mid)
+
+    outcomes = await asyncio.gather(*[_fetch(mid) for mid in msg_ids], return_exceptions=True)
+    items: list[dict] = []
+    for mid, msg in zip(msg_ids, outcomes):
+        if isinstance(msg, GmailReconnectRequired):
+            conn.status = "reconnect_required"
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Your Gmail access expired. Please click Reconnect Gmail.",
+            ) from msg
+        if isinstance(msg, Exception):
+            continue
+        res = analyze_email_for_alert(
+            from_header=msg["from"],
+            reply_to_header=msg["reply_to"],
+            to_header=msg["to"],
+            cc_header=msg["cc"],
+            auth_results_header=msg["auth_results"],
+            subject=msg["subject"],
+            body_text=msg["body_text"],
+            body_html=msg["body_html"],
+            date_header=msg["date"],
+            internal_date_ms=msg["internal_date_ms"],
+            attachment_names=msg["attachment_names"],
+            images=msg["images"],
+            unreadable_parts=msg["unreadable_parts"],
+        )
+        items.append(
+            {
+                "id": f"latest-{mid}",
+                "is_demo": False,
+                "is_latest_email": True,
+                "sender_display": res.sender_display,
+                "sender_email": res.sender_email,
+                "subject": res.subject,
+                "to_recipients": res.to_recipients,
+                "cc_recipients": res.cc_recipients,
+                "received_at": res.received_at.isoformat() if res.received_at else None,
+                "risk_score": res.risk_score,
+                "risk_level": res.risk_level,
+                "scam_type": res.scam_type,
+                "suspicious_items": res.suspicious_items,
+                "reasons_en": res.reasons_en,
+                "reasons_hi": res.reasons_hi,
+                "what_could_happen_en": res.what_could_happen_en,
+                "what_could_happen_hi": res.what_could_happen_hi,
+                "recommended_actions_en": res.recommended_actions_en,
+                "recommended_actions_hi": res.recommended_actions_hi,
+                "unreadable_parts": res.unreadable_parts,
+                "other_consenting_users_count": 0,
+                "is_read": True,
+                "user_feedback": None,
+            }
+        )
+    return {"items": items}
+
+
 @router.get("/demo", summary="Clearly labelled offline demo alerts using reserved .example domains (no sign-in needed)")
 def get_demo_gmail_alerts() -> dict:
     items = build_demo_gmail_alerts()

@@ -41,8 +41,8 @@ export default function HistoryPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-6 py-12 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "आपकी पिछली जाँचें" : "Your Past Checks"}
-        title={hi ? "स्कैन इतिहास" : "History"}
+        eyebrow={lang === "mr" ? "तुमच्या मागील तपासण्या" : hi ? "आपकी पिछली जाँचें" : "Your Past Checks"}
+        title={lang === "mr" ? "स्कॅन इतिहास" : hi ? "स्कैन इतिहास" : "History"}
       />
 
       {!user ? (

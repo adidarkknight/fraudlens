@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth, useLang } from "@/components/providers";
+import { tr } from "@/lib/i18n";
 import { useGmailAlerts, type GmailAlertItem } from "@/components/gmail-alerts-provider";
 import { GmailPanel } from "@/components/gmail-panel";
 import { API_BASE_URL } from "@/lib/api";
@@ -110,8 +111,9 @@ export default function GmailAlertsPage() {
   const [demoError, setDemoError] = useState<string | null>(null);
   const [demoFeedback, setDemoFeedback] = useState<Record<string, "correct" | "false_alarm">>({});
 
-  // Merged Recent Gmail inbox (auto-loads once connected!)
+  // Merged Recent Gmail inbox + latest 2 offline-scored emails (so alerts view is never blank!)
   const [recentEmails, setRecentEmails] = useState<RecentEmailHeader[]>([]);
+  const [latestChecked, setLatestChecked] = useState<GmailAlertItem[]>([]);
   const [recentLoading, setRecentLoading] = useState(false);
   const [recentError, setRecentError] = useState<string | null>(null);
   const [checkingMsgId, setCheckingMsgId] = useState<string | null>(null);
@@ -166,8 +168,26 @@ export default function GmailAlertsPage() {
   useEffect(() => {
     if (user && connectionStatus === "connected" && !demoMode) {
       void loadRecentInbox();
+      if (alerts.length < 2) {
+        void (async () => {
+          const token = await getIdToken();
+          if (!token) return;
+          try {
+            const res = await fetch(`${API_BASE_URL}/gmail/alerts/latest-preview`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (Array.isArray(data.items)) {
+              setLatestChecked(data.items as GmailAlertItem[]);
+            }
+          } catch {
+            // keep quiet
+          }
+        })();
+      }
     }
-  }, [user, connectionStatus, demoMode, loadRecentInbox]);
+  }, [user, connectionStatus, demoMode, alerts.length, getIdToken, loadRecentInbox]);
 
   const checkSingleEmail = async (msgId: string) => {
     const token = await getIdToken();
@@ -257,7 +277,17 @@ export default function GmailAlertsPage() {
     }
   }, [demoMode, demoAlerts.length, loadDemoAlerts]);
 
-  const visibleList = demoMode ? demoAlerts : alerts;
+  const mergedRealList =
+    alerts.length >= 2
+      ? alerts
+      : [
+          ...alerts,
+          ...latestChecked.filter(
+            (lc) => !alerts.some((a) => a.subject === lc.subject && a.sender_email === lc.sender_email)
+          ),
+        ].slice(0, Math.max(2, alerts.length));
+
+  const visibleList = demoMode ? demoAlerts : mergedRealList;
 
   useEffect(() => {
     if (visibleList.length === 0) {
@@ -348,7 +378,7 @@ export default function GmailAlertsPage() {
       {/* Clean Header — NO subheading */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-heading text-3xl font-bold tracking-tight text-fg">
-          {hi ? "Gmail अलर्ट" : "Gmail Alerts"}
+          {tr(lang, "Gmail Alerts", "Gmail अलर्ट", "Gmail अलर्ट")}
         </h1>
 
         <div className="inline-flex flex-wrap rounded-full border border-border bg-surface p-1 text-xs font-semibold">
@@ -586,6 +616,10 @@ export default function GmailAlertsPage() {
                           {item.is_demo ? (
                             <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-400">
                               DEMO
+                            </span>
+                          ) : item.is_latest_email ? (
+                            <span className="rounded border border-border-strong bg-surface px-1.5 py-0.5 text-[10px] font-medium text-fg-muted">
+                              {tr(lang, "Latest", "नवीनतम", "नवीन")}
                             </span>
                           ) : null}
                         </div>

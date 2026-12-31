@@ -285,8 +285,8 @@ export default function PaymentGuardPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-6 py-10 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "सुरक्षित UPI भुगतान" : "Payment Guard"}
-        title={hi ? "QR सुनें और भुगतान जोखिम जांचें" : "Verify payee & check payment risk"}
+        eyebrow={lang === "mr" ? "सुरक्षित UPI पेमेंट" : hi ? "सुरक्षित UPI भुगतान" : "Payment Guard"}
+        title={lang === "mr" ? "QR ऐका आणि पेमेंट धोका तपासा" : hi ? "QR सुनें और भुगतान जोखिम जांचें" : "Verify payee & check payment risk"}
       />
 
       {/* UPI QR Scan / Upload */}

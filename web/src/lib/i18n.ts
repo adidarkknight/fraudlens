@@ -1,5 +1,11 @@
 export type Lang = "en" | "hi" | "mr";
 
+export function tr<T>(lang: Lang, en: T, hi: T, mr: T): T {
+  if (lang === "mr") return mr;
+  if (lang === "hi") return hi;
+  return en;
+}
+
 export interface Dictionary {
   brand: string;
   tagline: string;

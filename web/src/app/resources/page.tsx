@@ -236,8 +236,8 @@ export default function ResourcesPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-10 px-6 py-10 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "संसाधन केंद्र" : "Resources"}
-        title={hi ? "सरकारी जागरूकता वीडियो, विज्ञापन और पोर्टल" : "Official Govt Videos, Ads & Portals"}
+        eyebrow={lang === "mr" ? "साधन केंद्र" : hi ? "संसाधन केंद्र" : "Resources"}
+        title={lang === "mr" ? "सरकारी जागरूकता व्हिडिओ व पोर्टल" : hi ? "सरकारी जागरूकता वीडियो, विज्ञापन और पोर्टल" : "Official Govt Videos, Ads & Portals"}
         subtitle={
           hi
             ? "CyberDost (गृह मंत्रालय), NPCI UPI Chalega, RBI और PIB इंडिया के असली सत्यापित वीडियो लिंक।"

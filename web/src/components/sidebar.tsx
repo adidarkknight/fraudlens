@@ -71,23 +71,47 @@ export function Sidebar({ isEmbedded = false }: { isEmbedded?: boolean }) {
     { href: "/scan", label: t.nav.scan, icon: ScanSearch },
     {
       href: "/gmail-alerts",
-      label: hi ? "Gmail अलर्ट" : "Gmail Alerts",
+      label: lang === "mr" ? "Gmail अलर्ट" : hi ? "Gmail अलर्ट" : "Gmail Alerts",
       icon: Mail,
       badge: unreadCount > 0 ? unreadCount : undefined,
     },
     { href: "/call-flags", label: t.nav.callFlags, icon: PhoneCall },
-    { href: "/payment-guard", label: hi ? "पेमेंट गार्ड" : "Payment Guard", icon: Wallet },
-    { href: "/report", label: hi ? "पीड़ित सहायता 1930" : "Victim Help 1930", icon: ShieldAlert },
+    {
+      href: "/payment-guard",
+      label: lang === "mr" ? "पेमेंट गार्ड" : hi ? "पेमेंट गार्ड" : "Payment Guard",
+      icon: Wallet,
+    },
+    {
+      href: "/report",
+      label: lang === "mr" ? "पीडित मदत 1930" : hi ? "पीड़ित सहायता 1930" : "Victim Help 1930",
+      icon: ShieldAlert,
+    },
     { href: "/history", label: t.nav.history, icon: History },
     { label: t.nav.chat, icon: MessageCircleQuestion, action: () => setChatOpen(!chatOpen) },
   ];
 
   const moreItems: NavItem[] = [
-    { href: "/resources", label: hi ? "संसाधन" : "Resources", icon: PlaySquare },
-    { href: "/learn", label: hi ? "सीखें" : "Learn", icon: GraduationCap },
+    {
+      href: "/resources",
+      label: lang === "mr" ? "साधने" : hi ? "संसाधन" : "Resources",
+      icon: PlaySquare,
+    },
+    {
+      href: "/learn",
+      label: lang === "mr" ? "शिका" : hi ? "सीखें" : "Learn",
+      icon: GraduationCap,
+    },
     { href: "/news", label: t.nav.news, icon: Newspaper },
-    { href: "/risk-profile", label: hi ? "जोखिम प्रोफ़ाइल" : "Risk Profile", icon: Gauge },
-    { href: "/family", label: hi ? "फ़ैमिली प्रोटेक्ट" : "Family Protect", icon: Users },
+    {
+      href: "/risk-profile",
+      label: lang === "mr" ? "जोखीम प्रोफाइल" : hi ? "जोखिम प्रोफ़ाइल" : "Risk Profile",
+      icon: Gauge,
+    },
+    {
+      href: "/family",
+      label: lang === "mr" ? "फॅमिली प्रोटेक्ट" : hi ? "फ़ैमिली प्रोटेक्ट" : "Family Protect",
+      icon: Users,
+    },
   ];
 
   const adminItems: NavItem[] = isAdmin
@@ -164,7 +188,7 @@ export function Sidebar({ isEmbedded = false }: { isEmbedded?: boolean }) {
         <div className="mt-4 border-t border-border pt-4">
           {!isCollapsed ? (
             <p className="mb-2 px-3 text-[11px] font-medium uppercase tracking-wider text-fg-muted">
-              {hi ? "अन्य" : "More"}
+              {lang === "mr" ? "इतर" : hi ? "अन्य" : "More"}
             </p>
           ) : null}
           <div className="space-y-1">
@@ -197,7 +221,7 @@ export function Sidebar({ isEmbedded = false }: { isEmbedded?: boolean }) {
         <div className="mt-4 border-t border-border pt-4">
           {!isCollapsed ? (
             <p className="mb-2 px-3 text-[11px] font-medium uppercase tracking-wider text-fg-muted">
-              {hi ? "एडमिन" : "Admin"}
+              {lang === "mr" ? "ॲडमिन" : hi ? "एडमिन" : "Admin"}
             </p>
           ) : null}
           <div className="space-y-1">

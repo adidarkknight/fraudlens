@@ -7,6 +7,7 @@ import { useAuth } from "@/components/providers";
 export interface GmailAlertItem {
   id: string;
   is_demo: boolean;
+  is_latest_email?: boolean;
   demo_label?: string;
   sender_display: string;
   sender_email: string;

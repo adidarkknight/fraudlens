@@ -10,8 +10,8 @@ export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-6 py-12 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "डेटा और गोपनीयता" : "Privacy"}
-        title={hi ? "गोपनीयता सूचना" : "Privacy Policy"}
+        eyebrow={lang === "mr" ? "डेटा आणि गोपनीयता" : hi ? "डेटा और गोपनीयता" : "Privacy"}
+        title={lang === "mr" ? "गोपनीयता धोरण" : hi ? "गोपनीयता सूचना" : "Privacy Policy"}
         subtitle={
           hi
             ? "हम क्या उपयोग करते हैं, क्या छिपाते हैं, और आप अपना डेटा कैसे हटा सकते हैं।"

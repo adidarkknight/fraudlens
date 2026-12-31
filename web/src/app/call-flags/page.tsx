@@ -82,13 +82,13 @@ export default function CallFlagsPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-6 py-10 lg:px-8">
       <PageHeader
-        eyebrow={hi ? "नंबर सुरक्षा" : "Number Lookup"}
-        title={hi ? "स्कैम कॉल फ़्लैग" : "Call Flags"}
+        eyebrow={lang === "mr" ? "नंबर तपासणी" : hi ? "नंबर सुरक्षा" : "Number Lookup"}
+        title={lang === "mr" ? "स्कॅम कॉल फ्लॅग्स" : hi ? "स्कैम कॉल फ़्लैग" : "Call Flags"}
       />
 
       <form onSubmit={handleLookup} className="fl-card space-y-4 p-6">
         <label htmlFor="call-lookup-input" className="text-sm font-medium text-fg">
-          {hi ? "फ़ोन नंबर दर्ज करें" : "Enter a phone number"}
+          {lang === "mr" ? "फोन नंबर टाका" : hi ? "फ़ोन नंबर दर्ज करें" : "Enter a phone number"}
         </label>
         <div className="flex flex-col gap-3 sm:flex-row">
           <input
