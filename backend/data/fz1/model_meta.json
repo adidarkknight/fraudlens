@@ -1,0 +1,28 @@
+{
+  "model_version": "v2",
+  "algorithm": "logistic_regression",
+  "feature_names": [
+    "url_length",
+    "has_ip_literal",
+    "has_at_symbol",
+    "has_double_slash_redirect",
+    "has_hyphen_in_domain",
+    "subdomain_depth",
+    "is_https",
+    "is_shortener",
+    "suspicious_tld",
+    "digit_ratio",
+    "domain_entropy",
+    "brand_lookalike_mismatch",
+    "path_keyword_hits",
+    "text_urgency_hits"
+  ],
+  "train_size": 34,
+  "test_size": 15,
+  "extra_feedback_rows": 1,
+  "dataset_note": "Static lexical URL + message-text features only (no live page visits). Mirrors the non-network feature subset of UCI Phishing Websites / PhishTank heuristics. Ready to retrain on organizer or UCI static CSV.",
+  "held_out_precision": 1.0,
+  "held_out_recall": 1.0,
+  "held_out_f1": 1.0,
+  "seed": 2027
+}

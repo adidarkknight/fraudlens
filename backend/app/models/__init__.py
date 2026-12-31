@@ -28,6 +28,13 @@ from app.models.entities import (
     UserRole,
     VoiceMessage,
 )
+from app.models.fz1 import (
+    Fz1EvalRun,
+    Fz1Feedback,
+    Fz1Incident,
+    Fz1IngestedEvent,
+    Fz1LoginLog,
+)
 
 __all__ = [
     "Alert",
@@ -54,4 +61,10 @@ __all__ = [
     "TrustedContact",
     "User",
     "UserRole",
+    "VoiceMessage",
+    "Fz1IngestedEvent",
+    "Fz1LoginLog",
+    "Fz1Incident",
+    "Fz1Feedback",
+    "Fz1EvalRun",
 ]

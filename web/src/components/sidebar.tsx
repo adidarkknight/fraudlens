@@ -79,6 +79,7 @@ export function Sidebar({ isEmbedded = false }: { isEmbedded?: boolean }) {
 
   const adminItems: NavItem[] = isAdmin
     ? [
+        { href: "/analyst/quishing", label: hi ? "FZ-1 Quishing" : "Quishing-to-Incident", icon: ScanSearch },
         { href: "/analyst", label: t.nav.analyst, icon: Activity },
         { href: "/admin", label: t.nav.admin, icon: SlidersHorizontal },
       ]

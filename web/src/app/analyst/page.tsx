@@ -194,6 +194,30 @@ export default function AnalystPage() {
         </div>
       ) : (
         <>
+          <Link
+            href="/analyst/quishing"
+            className="fl-card fl-focus-ring flex flex-wrap items-center justify-between gap-4 border-primary/50 bg-gradient-to-r from-surface-tint/60 via-surface to-bg p-6 transition-colors hover:border-primary"
+          >
+            <div className="space-y-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                Flagship · FZ-1 Quishing-to-Incident
+              </p>
+              <h2 className="font-heading text-lg font-bold text-fg">
+                {hi
+                  ? "QR फ़िशिंग (.eml), लॉग विसंगति और 3→1 घटना सहसंबंध"
+                  : "Email .eml + Hidden QR Decode + Login Anomaly Correlation"}
+              </h2>
+              <p className="text-xs text-fg-muted">
+                {hi
+                  ? "लाइव लिंक खोले बिना QR डीकोड, स्टैटिक ML स्कोर, EN/HI/MR नमूने, सैंडबॉक्स प्रीव्यू और मूल्यांकन।"
+                  : "Server-side QR decoding, static-feature ML scoring, synthetic login logs, EN/HI/MR fixtures, sandbox preview & live evaluation."}
+              </p>
+            </div>
+            <span className="rounded-full bg-primary px-5 py-2.5 text-xs font-bold text-primary-fg shadow-md">
+              {hi ? "खोलें" : "Launch FZ-1 Console"}
+            </span>
+          </Link>
+
           <div className="grid gap-4 sm:grid-cols-3">
             {(["high", "medium", "low"] as const).map((lvl) => (
               <div key={lvl} className="fl-card space-y-2 p-6">

@@ -57,3 +57,4 @@ Bonus (only after 1–7):
 
 ## Change log
 - 2026-12-31: Audited codebase at commit `fd6f99c`, created `context/project.md` baseline for FZ-1 Quishing-to-Incident before coding.
+- 2026-12-31: Added FZ-1 Quishing-to-Incident (additive `fz1_*` tables, `.eml` parser + server-side `zxing-cpp` QR decoder + local fixture short-link resolver, static-feature ML phishing classifier + saved split + training script, synthetic login log generator & anomaly detector, 3→1 cross-channel incident correlator, EN/HI/MR fixtures, sandboxed fixture HTML preview, analyst feedback retraining, flagship `/analyst/quishing` UI, `context/data.md`, and `tests/test_fz1.py`).
