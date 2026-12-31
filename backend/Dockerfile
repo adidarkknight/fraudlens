@@ -3,7 +3,8 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 WORKDIR /app
 
@@ -11,7 +12,9 @@ WORKDIR /app
 RUN addgroup --system fraudlens && adduser --system --ingroup fraudlens fraudlens
 
 COPY requirements.txt .
-RUN pip install --upgrade pip && pip install -r requirements.txt
+RUN pip install --upgrade pip && pip install -r requirements.txt \
+    && playwright install --with-deps chromium \
+    && chmod -R a+rX /ms-playwright
 
 COPY alembic.ini .
 COPY alembic ./alembic

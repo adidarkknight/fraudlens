@@ -1,4 +1,4 @@
-# Render Blueprint for FraudLens Backend + Managed PostgreSQL
+# Render Blueprint for FraudLens Backend (uses existing Supabase PostgreSQL)
 # Connect GitHub repo `adidarkknight/fraudlens` on Render and supply secrets in dashboard.
 services:
   - type: web
@@ -15,9 +15,7 @@ services:
       - key: DEV_AUTH_MODE
         value: "false"
       - key: DATABASE_URL
-        fromDatabase:
-          name: fraudlens-db
-          property: connectionString
+        sync: false
       - key: FIELD_ENCRYPTION_KEY
         sync: false
       - key: GEMINI_API_KEY
@@ -25,6 +23,8 @@ services:
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
       - key: GOOGLE_WEB_RISK_API_KEY
+        sync: false
+      - key: GOOGLE_SAFE_BROWSING_API_KEY
         sync: false
       - key: FIREBASE_CREDENTIALS_JSON
         sync: false
@@ -35,10 +35,4 @@ services:
       - key: GOOGLE_OAUTH_REDIRECT_URI
         sync: false
       - key: CORS_ORIGINS
-        sync: false
-
-databases:
-  - name: fraudlens-db
-    databaseName: fraudlens
-    user: fraudlens
-    plan: free
+        value: https://fraudlens-swart.vercel.app
