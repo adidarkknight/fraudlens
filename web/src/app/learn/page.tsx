@@ -192,11 +192,6 @@ export default function LearnPage() {
       <PageHeader
         eyebrow={hi ? "सीखें और सतर्क रहें" : "Learn"}
         title={hi ? "धोखाधड़ी कैसे होती है — संक्षिप्त कहानियाँ" : "How fraud happens"}
-        subtitle={
-          hi
-            ? "भारत के 6 सबसे आम स्कैम के चरण, खतरे के संकेत और एक त्वरित क्विज़।"
-            : "Step-by-step stories for India's six most common scams, with warning signs and a quick check."
-        }
       />
 
       {/* Story Picker */}
