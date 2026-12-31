@@ -81,7 +81,7 @@ export function PageHeader({
 }: {
   eyebrow?: string;
   title: string;
-  subtitle: string;
+  subtitle?: string;
 }) {
   return (
     <header className="mb-8 space-y-2">
@@ -93,9 +93,11 @@ export function PageHeader({
       <h1 className="text-3xl font-bold tracking-tight text-fg sm:text-4xl">
         {title}
       </h1>
-      <p className="max-w-2xl text-base leading-relaxed text-fg-muted">
-        {subtitle}
-      </p>
+      {subtitle ? (
+        <p className="max-w-2xl text-base leading-relaxed text-fg-muted">
+          {subtitle}
+        </p>
+      ) : null}
     </header>
   );
 }
