@@ -109,10 +109,16 @@ const HELP_STEPS: HelpStep[] = [
 export function HelpGuidePanel() {
   const { lang } = useLang();
   const { helpOpen, setHelpOpen } = useUi();
-  const hi = lang === "hi";
+  const [guideLang, setGuideLang] = useState<"en" | "hi">(lang);
+  const [voiceWarning, setVoiceWarning] = useState<string | null>(null);
+  const hi = guideLang === "hi";
 
   const [stepIdx, setStepIdx] = useState(0);
   const [playState, setPlayState] = useState<"idle" | "playing" | "paused">("idle");
+
+  useEffect(() => {
+    setGuideLang(lang);
+  }, [lang]);
 
   const step = HELP_STEPS[stepIdx];
   const caption = hi ? step.captionHi : step.captionEn;
@@ -131,7 +137,15 @@ export function HelpGuidePanel() {
 
   const speakCurrent = useCallback(
     (idx = stepIdx) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+        setVoiceWarning(
+          hi
+            ? "इस ब्राउज़र में वॉइस प्लेबैक उपलब्ध नहीं है — ऊपर हिंदी टेक्स्ट देखें।"
+            : "Speech playback isn't supported in this browser — captions are shown above."
+        );
+        return;
+      }
+      setVoiceWarning(null);
       const target = HELP_STEPS[idx];
       const text = hi ? target.captionHi : target.captionEn;
       window.speechSynthesis.cancel();
@@ -141,7 +155,11 @@ export function HelpGuidePanel() {
       const match =
         voices.find((v) => v.lang.toLowerCase() === (hi ? "hi-in" : "en-in")) ||
         voices.find((v) => v.lang.toLowerCase().startsWith(hi ? "hi" : "en"));
-      if (match) utter.voice = match;
+      if (match) {
+        utter.voice = match;
+      } else if (hi && voices.length > 0) {
+        setVoiceWarning("इस डिवाइस में हिन्दी वॉइस पैक नहीं मिला — ऊपर हिंदी टेक्स्ट देखें।");
+      }
       utter.onstart = () => setPlayState("playing");
       utter.onend = () => setPlayState("idle");
       utter.onerror = () => setPlayState("idle");
@@ -149,6 +167,13 @@ export function HelpGuidePanel() {
     },
     [stepIdx, hi]
   );
+
+  const switchGuideLang = (next: "en" | "hi") => {
+    if (next === guideLang) return;
+    stopSpeech();
+    setVoiceWarning(null);
+    setGuideLang(next);
+  };
 
   const handlePlayPause = () => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -188,26 +213,54 @@ export function HelpGuidePanel() {
         className="flex h-full w-full max-w-md flex-col border-l border-border bg-surface shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <div>
+        <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-4">
+          <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
               {hi ? `चरण ${stepIdx + 1} / ${HELP_STEPS.length}` : `Step ${stepIdx + 1} of ${HELP_STEPS.length}`}
             </p>
-            <h2 className="font-heading text-lg font-bold text-fg">
+            <h2 className="truncate font-heading text-lg font-bold text-fg">
               {hi ? "इंस्पेक्टर हेल्प गाइड" : "Inspector Help Guide"}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              stopSpeech();
-              setHelpOpen(false);
-            }}
-            aria-label={hi ? "बंद करें" : "Close guide"}
-            className="fl-focus-ring flex h-9 w-9 items-center justify-center rounded-lg border border-border text-fg-muted hover:text-fg"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <div
+              className="inline-flex h-8 items-center rounded-full border border-border bg-bg p-0.5 text-[11px] font-semibold"
+              role="group"
+              aria-label="Guide language"
+            >
+              <button
+                type="button"
+                onClick={() => switchGuideLang("en")}
+                aria-pressed={guideLang === "en"}
+                className={`fl-focus-ring h-7 rounded-full px-2.5 transition-colors ${
+                  guideLang === "en" ? "bg-primary text-primary-fg" : "text-fg-muted hover:text-fg"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => switchGuideLang("hi")}
+                aria-pressed={guideLang === "hi"}
+                className={`fl-focus-ring h-7 rounded-full px-2.5 transition-colors ${
+                  guideLang === "hi" ? "bg-primary text-primary-fg" : "text-fg-muted hover:text-fg"
+                }`}
+              >
+                हिन्दी
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                stopSpeech();
+                setHelpOpen(false);
+              }}
+              aria-label={hi ? "बंद करें" : "Close guide"}
+              className="fl-focus-ring flex h-9 w-9 items-center justify-center rounded-lg border border-border text-fg-muted hover:text-fg"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* Character + Step Content */}
@@ -233,6 +286,9 @@ export function HelpGuidePanel() {
             >
               {caption}
             </p>
+            {voiceWarning ? (
+              <p className="text-[11px] text-amber-400">{voiceWarning}</p>
+            ) : null}
           </div>
 
           {/* Step quick-jump pills */}

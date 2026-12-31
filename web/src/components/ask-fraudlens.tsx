@@ -72,8 +72,13 @@ export function AskFraudLens({ isEmbedded = false }: { isEmbedded?: boolean }) {
   const { lang } = useLang();
   const { user, getIdToken } = useAuth();
   const { chatOpen, setChatOpen, sidebarCollapsed } = useUi();
-  const hi = lang === "hi";
+  const [chatLang, setChatLang] = useState<"en" | "hi">(lang);
+  const hi = chatLang === "hi";
   const speechLocale = hi ? "hi-IN" : "en-IN";
+
+  useEffect(() => {
+    setChatLang(lang);
+  }, [lang]);
 
   const [tab, setTab] = useState<"chat" | "voice_msg">("chat");
   const [input, setInput] = useState("");
@@ -254,7 +259,7 @@ export function AskFraudLens({ isEmbedded = false }: { isEmbedded?: boolean }) {
       setVoiceNote(null);
       setBusy(true);
       try {
-        const resp = await askAssistant(q, lang);
+        const resp = await askAssistant(q, chatLang);
         setMessages((prev) => [
           ...prev,
           { role: "assistant", text: resp.reply, aiUsed: resp.ai_used },
@@ -271,8 +276,15 @@ export function AskFraudLens({ isEmbedded = false }: { isEmbedded?: boolean }) {
         setBusy(false);
       }
     },
-    [busy, lang, hi, muted, speakReply]
+    [busy, chatLang, hi, muted, speakReply]
   );
+
+  const switchChatLang = (next: "en" | "hi") => {
+    if (next === chatLang) return;
+    stopAllVoice();
+    setVoiceNote(null);
+    setChatLang(next);
+  };
 
   const handleMicToggle = () => {
     setVoiceNote(null);
@@ -413,7 +425,7 @@ export function AskFraudLens({ isEmbedded = false }: { isEmbedded?: boolean }) {
       const ext = recordedMime.includes("mp4") ? "m4a" : recordedMime.includes("ogg") ? "ogg" : "webm";
       const fd = new FormData();
       fd.append("audio", recordedBlob, `voice-message.${ext}`);
-      fd.append("lang", lang);
+      fd.append("lang", chatLang);
 
       const res = await fetch(`${API_BASE_URL}/assistant/voice-message`, {
         method: "POST",
@@ -488,21 +500,47 @@ export function AskFraudLens({ isEmbedded = false }: { isEmbedded?: boolean }) {
           aria-label="Ask FraudLens"
           className="fl-card flex h-[520px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden shadow-2xl"
         >
-          {/* Header with friendly robot icon */}
-          <div className="flex items-center justify-between border-b border-border bg-surface-elevated px-4 py-3">
-            <div className="flex items-center gap-2.5">
+          {/* Header with friendly robot icon + EN/HI toggle */}
+          <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-elevated px-3.5 py-2.5">
+            <div className="flex min-w-0 items-center gap-2">
               <img
                 src="/brand/ask-robot.svg"
                 alt=""
-                width={28}
-                height={28}
+                width={26}
+                height={26}
                 className="shrink-0"
               />
-              <span className="font-heading text-sm font-semibold text-fg">
-                {hi ? "FraudLens से पूछें" : "Ask FraudLens"}
+              <span className="truncate font-heading text-sm font-semibold text-fg">
+                {hi ? "FraudLens AI" : "Ask FraudLens"}
               </span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1">
+              <div
+                className="inline-flex h-7 items-center rounded-full border border-border bg-bg p-0.5 text-[10px] font-semibold"
+                role="group"
+                aria-label="Assistant language"
+              >
+                <button
+                  type="button"
+                  onClick={() => switchChatLang("en")}
+                  aria-pressed={chatLang === "en"}
+                  className={`fl-focus-ring h-6 rounded-full px-2 transition-colors ${
+                    chatLang === "en" ? "bg-primary text-primary-fg" : "text-fg-muted hover:text-fg"
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchChatLang("hi")}
+                  aria-pressed={chatLang === "hi"}
+                  className={`fl-focus-ring h-6 rounded-full px-2 transition-colors ${
+                    chatLang === "hi" ? "bg-primary text-primary-fg" : "text-fg-muted hover:text-fg"
+                  }`}
+                >
+                  हि
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => {
