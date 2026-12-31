@@ -34,13 +34,13 @@ interface EmailVerdictOut {
   ai_used: boolean;
 }
 
-export function GmailPanel() {
+export function GmailPanel({ manualOnly = false }: { manualOnly?: boolean } = {}) {
   const { lang } = useLang();
   const { user, getIdToken } = useAuth();
   const hi = lang === "hi";
 
   const [status, setStatus] = useState<GmailStatusOut | null>(null);
-  const [showManual, setShowManual] = useState(false);
+  const [showManual, setShowManual] = useState(manualOnly);
   const [fromHeader, setFromHeader] = useState("");
   const [replyTo, setReplyTo] = useState("");
   const [authResults, setAuthResults] = useState("");
@@ -206,7 +206,7 @@ export function GmailPanel() {
   return (
     <div className="space-y-6">
       {/* Gmail Connection Card */}
-      <section className="fl-card space-y-4 p-6">
+      {!manualOnly ? <section className="fl-card space-y-4 p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <h2 className="flex items-center gap-2 font-heading text-lg font-semibold text-fg">
@@ -273,11 +273,11 @@ export function GmailPanel() {
               : "See automatic phishing link and QR alerts for your latest inbox emails."}
           </span>
           <Link
-            href="/fraud-alerts"
+            href="/gmail-alerts"
             className="fl-focus-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-tint px-3.5 font-semibold text-primary hover:bg-primary hover:text-primary-fg"
           >
             <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{hi ? "ठगी अलर्ट खोलें" : "Open Fraud alerts"}</span>
+            <span>{hi ? "Gmail अलर्ट खोलें" : "Open Gmail Alerts"}</span>
           </Link>
         </div>
 
@@ -362,7 +362,7 @@ export function GmailPanel() {
             ))}
           </div>
         ) : null}
-      </section>
+      </section> : null}
 
       {/* Collapsible Manual Email Header Check */}
       <section className="fl-card overflow-hidden">

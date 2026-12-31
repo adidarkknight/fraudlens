@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import datetime, timezone
 from typing import Annotated, Literal, Optional
@@ -212,27 +213,43 @@ async def sync_gmail_fraud_alerts(
         .all()
     }
 
-    scanned = 0
+    unseen_ids: list[tuple[str, str]] = []
     skipped = 0
-    new_alerts = 0
-    low_count = 0
-
     for msg_id in msg_ids:
         msg_hash = sha256_hex(f"gmail-alert:{msg_id}")
         if msg_hash in existing_hashes:
             skipped += 1
-            continue
+        else:
+            unseen_ids.append((msg_id, msg_hash))
 
-        try:
-            msg = await fetch_message_with_images_for_alert_scan(token, msg_id)
-        except GmailReconnectRequired as exc:
-            conn.status = "reconnect_required"
-            db.commit()
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Your Gmail access expired. Please click Reconnect Gmail.",
-            ) from exc
+    # Fetch unseen emails concurrently (up to 5 at a time) for fast inbox syncing
+    sem = asyncio.Semaphore(5)
 
+    async def _fetch_one(mid: str) -> dict:
+        async with sem:
+            return await fetch_message_with_images_for_alert_scan(token, mid)
+
+    fetched_results: list[tuple[str, str, dict]] = []
+    if unseen_ids:
+        tasks = [_fetch_one(mid) for mid, _ in unseen_ids]
+        outcomes = await asyncio.gather(*tasks, return_exceptions=True)
+        for (mid, mhash), out in zip(unseen_ids, outcomes):
+            if isinstance(out, GmailReconnectRequired):
+                conn.status = "reconnect_required"
+                db.commit()
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Your Gmail access expired. Please click Reconnect Gmail.",
+                ) from out
+            if isinstance(out, Exception):
+                continue
+            fetched_results.append((mid, mhash, out))
+
+    scanned = 0
+    new_alerts = 0
+    low_count = 0
+
+    for _msg_id, msg_hash, msg in fetched_results:
         result = analyze_email_for_alert(
             from_header=msg["from"],
             reply_to_header=msg["reply_to"],

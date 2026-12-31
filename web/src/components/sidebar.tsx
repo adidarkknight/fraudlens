@@ -11,6 +11,7 @@ import {
   History,
   Home,
   Lightbulb,
+  Mail,
   Menu,
   MessageCircleQuestion,
   Monitor,
@@ -30,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth, useLang, useTheme, useUi } from "@/components/providers";
+import { useGmailAlerts } from "@/components/gmail-alerts-provider";
 import { AccountMenu } from "@/components/account-menu";
 import { BrandLogo } from "@/components/brand-logo";
 
@@ -38,6 +40,7 @@ interface NavItem {
   label: string;
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   action?: () => void;
+  badge?: number;
 }
 
 export function Sidebar({ isEmbedded = false }: { isEmbedded?: boolean }) {
@@ -45,6 +48,7 @@ export function Sidebar({ isEmbedded = false }: { isEmbedded?: boolean }) {
   const { t, lang, toggleLang } = useLang();
   const { mode, toggleTheme } = useTheme();
   const { isAdmin } = useAuth();
+  const { unreadCount } = useGmailAlerts();
   const {
     sidebarCollapsed,
     setSidebarCollapsed,
@@ -65,6 +69,12 @@ export function Sidebar({ isEmbedded = false }: { isEmbedded?: boolean }) {
   const primaryItems: NavItem[] = [
     { href: "/", label: t.nav.home, icon: Home },
     { href: "/scan", label: t.nav.scan, icon: ScanSearch },
+    {
+      href: "/gmail-alerts",
+      label: hi ? "Gmail अलर्ट" : "Gmail Alerts",
+      icon: Mail,
+      badge: unreadCount > 0 ? unreadCount : undefined,
+    },
     { href: "/call-flags", label: t.nav.callFlags, icon: PhoneCall },
     { href: "/payment-guard", label: hi ? "पेमेंट गार्ड" : "Payment Guard", icon: Wallet },
     { href: "/report", label: hi ? "पीड़ित सहायता 1930" : "Victim Help 1930", icon: ShieldAlert },
@@ -134,7 +144,18 @@ export function Sidebar({ isEmbedded = false }: { isEmbedded?: boolean }) {
             }`}
           >
             <Icon className="h-4 w-4 shrink-0" aria-hidden={true} />
-            {!isCollapsed ? <span className="truncate">{item.label}</span> : null}
+            {!isCollapsed ? (
+              <span className="flex flex-1 items-center justify-between gap-2 truncate">
+                <span className="truncate">{item.label}</span>
+                {item.badge ? (
+                  <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">
+                    {item.badge > 99 ? "99+" : item.badge}
+                  </span>
+                ) : null}
+              </span>
+            ) : item.badge ? (
+              <span className="sr-only">{item.badge} unread</span>
+            ) : null}
           </Link>
         );
       })}
