@@ -84,11 +84,6 @@ export default function CallFlagsPage() {
       <PageHeader
         eyebrow={hi ? "नंबर सुरक्षा" : "Number Lookup"}
         title={hi ? "स्कैम कॉल फ़्लैग" : "Call Flags"}
-        subtitle={
-          hi
-            ? "वापस कॉल करने से पहले अनजान नंबर की जाँच करें। केवल रिपोर्ट किए गए क्षेत्र दिखाए जाते हैं, लाइव लोकेशन नहीं।"
-            : "Check unfamiliar phone numbers before calling back. Only reported regions are shown — never live caller location."
-        }
       />
 
       <form onSubmit={handleLookup} className="fl-card space-y-4 p-6">
@@ -193,7 +188,6 @@ export default function CallFlagsPage() {
               ))}
             </div>
           )}
-          <p className="text-[11px] text-fg-muted">{cache.demo_note}</p>
         </section>
       ) : null}
     </div>
