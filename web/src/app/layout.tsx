@@ -24,18 +24,22 @@ const notoDevanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: "FraudLens — Scam Detection & Fraud Response (India)",
+  title: "fraudlens — Scan and detect scams before money leaves",
   description:
-    "Check suspicious SMS, emails, links, and payments in English and Hindi before money leaves your account.",
+    "Check suspicious SMS, emails, links, and UPI QR codes in English and Hindi before money leaves your account.",
+  icons: {
+    icon: "/brand/favicon.svg",
+    shortcut: "/brand/favicon.svg",
+    apple: "/brand/favicon.svg",
+  },
 };
 
-// Prevent theme flash before hydration
+// Prevent theme flash before hydration (Light or Dark ONLY; defaults to Dark)
 const themeBootScript = `
 (function() {
   try {
-    var m = localStorage.getItem('fraudlens-theme') || 'dark';
-    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    var dark = m === 'dark' || (m === 'system' && prefersDark);
+    var m = localStorage.getItem('fraudlens-theme');
+    var dark = m !== 'light';
     document.documentElement.classList.toggle('dark', dark);
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   } catch (e) {}

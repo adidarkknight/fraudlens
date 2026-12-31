@@ -1,24 +1,36 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
-  MessageCircleQuestion,
   Mic,
   MicOff,
   Send,
-  ShieldCheck,
   Square,
+  Trash2,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
-import { useLang, useUi } from "@/components/providers";
-import { askAssistant } from "@/lib/api";
+import { useAuth, useLang, useUi } from "@/components/providers";
+import { API_BASE_URL, askAssistant } from "@/lib/api";
 
 interface ChatMessage {
   role: "user" | "assistant";
   text: string;
   aiUsed?: boolean;
+}
+
+interface VoiceMessageItem {
+  id: string;
+  lang: string;
+  transcript_masked: string;
+  reply_text: string;
+  has_user_audio: boolean;
+  has_reply_audio: boolean;
+  audio_reply_error?: string | null;
+  ai_used: boolean;
+  created_at: string;
 }
 
 interface SpeechRecognitionAlternativeLike {
@@ -56,19 +68,14 @@ function getSpeechCtor(): SpeechRecognitionCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-/**
- * Ask FraudLens text + voice assistant.
- * - Requests mic permission ONLY on explicit mic button tap.
- * - Supports en-IN and hi-IN speech-to-text & spoken replies (TTS).
- * - Stop & Mute controls + visible transcript + clean typing fallback.
- * - Never asks for OTP, PIN, or passwords.
- */
-export function AskFraudLens() {
+export function AskFraudLens({ isEmbedded = false }: { isEmbedded?: boolean }) {
   const { lang } = useLang();
+  const { user, getIdToken } = useAuth();
   const { chatOpen, setChatOpen, sidebarCollapsed } = useUi();
   const hi = lang === "hi";
   const speechLocale = hi ? "hi-IN" : "en-IN";
 
+  const [tab, setTab] = useState<"chat" | "voice_msg">("chat");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -79,8 +86,22 @@ export function AskFraudLens() {
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const [speechSupported, setSpeechSupported] = useState(false);
 
+  // Voice message recorder state
+  const [recording, setRecording] = useState(false);
+  const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
+  const [recordedMime, setRecordedMime] = useState("audio/webm");
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [voiceMessages, setVoiceMessages] = useState<VoiceMessageItem[]>([]);
+  const [vmLoading, setVmLoading] = useState(false);
+  const [vmSending, setVmSending] = useState(false);
+  const [vmError, setVmError] = useState<string | null>(null);
+  const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
+
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recChunksRef = useRef<Blob[]>([]);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const audioUrlsRef = useRef<Record<string, string>>({});
 
   useEffect(() => {
     setSpeechSupported(Boolean(getSpeechCtor()));
@@ -88,7 +109,24 @@ export function AskFraudLens() {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, interimTranscript, chatOpen]);
+  }, [messages, interimTranscript, chatOpen, tab]);
+
+  useEffect(() => {
+    audioUrlsRef.current = audioUrls;
+  }, [audioUrls]);
+
+  // Revoke object URLs on unmount
+  useEffect(() => {
+    return () => {
+      Object.values(audioUrlsRef.current).forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   const stopSpeaking = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -110,14 +148,81 @@ export function AskFraudLens() {
     setInterimTranscript("");
   }, []);
 
+  const stopRecording = useCallback(() => {
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      try {
+        recorderRef.current.stop();
+      } catch {
+        // already stopped
+      }
+    }
+    setRecording(false);
+  }, []);
+
   const stopAllVoice = useCallback(() => {
     stopListening();
     stopSpeaking();
-  }, [stopListening, stopSpeaking]);
+    stopRecording();
+  }, [stopListening, stopSpeaking, stopRecording]);
 
   useEffect(() => {
     return () => stopAllVoice();
   }, [stopAllVoice]);
+
+  const loadVoiceMessages = useCallback(async () => {
+    if (!user) {
+      setVoiceMessages([]);
+      return;
+    }
+    const token = await getIdToken();
+    if (!token) return;
+    setVmLoading(true);
+    setVmError(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/assistant/voice-messages`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setVoiceMessages((await res.json()) as VoiceMessageItem[]);
+    } catch {
+      setVmError(
+        hi
+          ? "सहेजे गए वॉइस संदेश लोड नहीं हो सके।"
+          : "Could not load saved voice messages."
+      );
+    } finally {
+      setVmLoading(false);
+    }
+  }, [user, getIdToken, hi]);
+
+  useEffect(() => {
+    if (chatOpen && tab === "voice_msg") {
+      void loadVoiceMessages();
+    }
+  }, [chatOpen, tab, loadVoiceMessages]);
+
+  const fetchClipUrl = useCallback(
+    async (msgId: string, kind: "user" | "reply") => {
+      const key = `${msgId}:${kind}`;
+      if (audioUrls[key]) return;
+      const token = await getIdToken();
+      if (!token) return;
+      try {
+        const res = await fetch(`${API_BASE_URL}/assistant/voice-messages/${msgId}/audio/${kind}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        setAudioUrls((prev) => ({ ...prev, [key]: url }));
+      } catch {
+        setVmError(
+          hi ? "ऑडियो क्लिप लोड नहीं हो सकी।" : "Could not load audio clip right now."
+        );
+      }
+    },
+    [audioUrls, getIdToken, hi]
+  );
 
   const speakReply = useCallback(
     (text: string) => {
@@ -180,8 +285,8 @@ export function AskFraudLens() {
     if (!Ctor) {
       setVoiceNote(
         hi
-          ? "आपके ब्राउज़र में वॉइस इनपुट उपलब्ध नहीं है। कृपया नीचे टाइप करें।"
-          : "Voice input isn't supported in this browser. Please type your question below."
+          ? "आपके ब्राउज़र में लाइव वॉइस इनपुट उपलब्ध नहीं है। आप टाइप करें या 'वॉइस संदेश' टैब चुनें।"
+          : "Live speech input isn't supported in this browser. Type below or switch to Voice messages."
       );
       return;
     }
@@ -231,10 +336,141 @@ export function AskFraudLens() {
     } catch {
       stopListening();
       setVoiceNote(
-        hi
-          ? "वॉइस शुरू नहीं हो सका। कृपया नीचे टाइप करें।"
-          : "Could not start voice input. Please type below."
+        hi ? "वॉइस शुरू नहीं हो सका। कृपया नीचे टाइप करें।" : "Could not start voice input. Please type below."
       );
+    }
+  };
+
+  const startRecording = async () => {
+    setVmError(null);
+    if (!user) {
+      setVmError(
+        hi ? "वॉइस संदेश भेजने और सहेजने के लिए कृपया साइन इन करें।" : "Please sign in to send and save voice messages."
+      );
+      return;
+    }
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setVmError(
+        hi ? "इस ब्राउज़र में ऑडियो रिकॉर्डिंग उपलब्ध नहीं है।" : "Audio recording is not supported in this browser."
+      );
+      return;
+    }
+    stopSpeaking();
+    stopListening();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+      const picked = candidates.find((c) => MediaRecorder.isTypeSupported(c)) || "";
+      const mr = picked ? new MediaRecorder(stream, { mimeType: picked }) : new MediaRecorder(stream);
+      recChunksRef.current = [];
+      mr.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) recChunksRef.current.push(ev.data);
+      };
+      mr.onstop = () => {
+        stream.getTracks().forEach((tr) => tr.stop());
+        const mime = (mr.mimeType || picked || "audio/webm").split(";")[0];
+        const blob = new Blob(recChunksRef.current, { type: mime });
+        if (blob.size > 0) {
+          setRecordedBlob(blob);
+          setRecordedMime(mime);
+          setPreviewUrl((prev) => {
+            if (prev) URL.revokeObjectURL(prev);
+            return URL.createObjectURL(blob);
+          });
+        }
+        setRecording(false);
+      };
+      recorderRef.current = mr;
+      setRecordedBlob(null);
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(null);
+      }
+      mr.start();
+      setRecording(true);
+    } catch {
+      setVmError(
+        hi ? "माइक्रोफ़ोन की अनुमति नहीं मिली।" : "Microphone permission was denied."
+      );
+    }
+  };
+
+  const cancelPreview = () => {
+    setRecordedBlob(null);
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
+    }
+  };
+
+  const sendVoiceMessage = async () => {
+    if (!recordedBlob || !user || vmSending) return;
+    const token = await getIdToken();
+    if (!token) return;
+    setVmSending(true);
+    setVmError(null);
+    try {
+      const ext = recordedMime.includes("mp4") ? "m4a" : recordedMime.includes("ogg") ? "ogg" : "webm";
+      const fd = new FormData();
+      fd.append("audio", recordedBlob, `voice-message.${ext}`);
+      fd.append("lang", lang);
+
+      const res = await fetch(`${API_BASE_URL}/assistant/voice-message`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        const detail = body && typeof body.detail === "string" ? body.detail : `HTTP ${res.status}`;
+        throw new Error(detail);
+      }
+      const created = (await res.json()) as VoiceMessageItem;
+      setVoiceMessages((prev) => [created, ...prev]);
+      cancelPreview();
+      if (created.audio_reply_error) {
+        setVmError(
+          hi
+            ? `जवाब का टेक्स्ट तैयार है, लेकिन ऑडियो नहीं बन सका (${created.audio_reply_error})।`
+            : `Text reply saved, but spoken audio reply failed (${created.audio_reply_error}).`
+        );
+      }
+    } catch (err) {
+      setVmError(
+        err instanceof Error
+          ? err.message
+          : hi
+          ? "वॉइस संदेश भेजा नहीं जा सका।"
+          : "Could not process voice message right now."
+      );
+    } finally {
+      setVmSending(false);
+    }
+  };
+
+  const handleDeleteVoiceMessage = async (id: string) => {
+    const token = await getIdToken();
+    if (!token) return;
+    setVmError(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/assistant/voice-messages/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok && res.status !== 204) throw new Error(`HTTP ${res.status}`);
+      setVoiceMessages((prev) => prev.filter((m) => m.id !== id));
+      setAudioUrls((prev) => {
+        const next = { ...prev };
+        for (const k of [`${id}:user`, `${id}:reply`]) {
+          if (next[k]) {
+            URL.revokeObjectURL(next[k]);
+            delete next[k];
+          }
+        }
+        return next;
+      });
+    } catch {
+      setVmError(hi ? "संदेश हटाया नहीं जा सका।" : "Could not delete voice message.");
     }
   };
 
@@ -243,19 +479,25 @@ export function AskFraudLens() {
     void submitQuestion(input, false);
   };
 
-  const offsetClass = sidebarCollapsed ? "lg:left-[80px]" : "lg:left-[248px]";
+  const offsetClass = isEmbedded ? "" : sidebarCollapsed ? "lg:left-[80px]" : "lg:left-[248px]";
 
   return (
     <div className={`fixed bottom-5 left-4 z-40 ${offsetClass}`}>
       {chatOpen ? (
         <section
           aria-label="Ask FraudLens"
-          className="fl-card flex h-[480px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden shadow-2xl"
+          className="fl-card flex h-[520px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden shadow-2xl"
         >
-          {/* Header */}
+          {/* Header with friendly robot icon */}
           <div className="flex items-center justify-between border-b border-border bg-surface-elevated px-4 py-3">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/brand/ask-robot.svg"
+                alt=""
+                width={28}
+                height={28}
+                className="shrink-0"
+              />
               <span className="font-heading text-sm font-semibold text-fg">
                 {hi ? "FraudLens से पूछें" : "Ask FraudLens"}
               </span>
@@ -274,7 +516,7 @@ export function AskFraudLens() {
               >
                 {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
               </button>
-              {listening || speaking ? (
+              {listening || speaking || recording ? (
                 <button
                   type="button"
                   onClick={stopAllVoice}
@@ -299,126 +541,295 @@ export function AskFraudLens() {
             </div>
           </div>
 
-          <div className="border-b border-border bg-surface-tint/40 px-4 py-2 text-[11px] text-fg-muted">
+          {/* Mode Tabs */}
+          <div className="grid grid-cols-2 border-b border-border bg-bg text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => setTab("chat")}
+              className={`fl-focus-ring h-9 border-b-2 transition-colors ${
+                tab === "chat"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-fg-muted hover:text-fg"
+              }`}
+            >
+              {hi ? "चैट / लाइव वॉइस" : "Chat & live voice"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("voice_msg")}
+              className={`fl-focus-ring h-9 border-b-2 transition-colors ${
+                tab === "voice_msg"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-fg-muted hover:text-fg"
+              }`}
+            >
+              {hi ? "वॉइस संदेश" : "Voice messages"}
+            </button>
+          </div>
+
+          <div className="border-b border-border bg-surface-tint/40 px-4 py-1.5 text-[11px] text-fg-muted">
             {hi
               ? "कभी भी OTP, PIN या पासवर्ड साझा न करें। पैसे कट गए हों तो 1930 पर कॉल करें।"
               : "Never share OTP, PIN, or passwords. Call 1930 if money was lost."}
           </div>
 
-          {/* Transcript / Conversation */}
-          <div className="flex-1 space-y-3 overflow-y-auto p-4 text-sm">
-            {messages.length === 0 && !interimTranscript ? (
-              <p className="text-xs leading-relaxed text-fg-muted">
-                {hi
-                  ? "माइक दबाकर बोलें (हिंदी/English) या नीचे टाइप करें — किसी संदिग्ध संदेश, कॉल या भुगतान के बारे में पूछें।"
-                  : "Tap the mic to speak (en-IN / hi-IN) or type below about a suspicious message, call, or payment."}
-              </p>
-            ) : null}
-            {messages.map((m, i) => (
-              <div
-                key={i}
-                className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${
-                  m.role === "user"
-                    ? "ml-8 bg-primary text-primary-fg"
-                    : "mr-6 border border-border bg-bg text-fg"
-                }`}
-              >
-                <p className="whitespace-pre-wrap">{m.text}</p>
-                {m.role === "assistant" && m.aiUsed === false ? (
-                  <p className="mt-1 text-[10px] text-fg-muted">
-                    {hi ? "मानक सुरक्षा सलाह" : "Standard safety guidance"}
+          {tab === "chat" ? (
+            <>
+              <div className="flex-1 space-y-3 overflow-y-auto p-4 text-sm">
+                {messages.length === 0 && !interimTranscript ? (
+                  <p className="text-xs leading-relaxed text-fg-muted">
+                    {hi
+                      ? "माइक दबाकर बोलें (हिंदी/English) या नीचे टाइप करें — किसी संदिग्ध संदेश, कॉल या भुगतान के बारे में पूछें।"
+                      : "Tap the mic to speak (en-IN / hi-IN) or type below about a suspicious message, call, or payment."}
                   </p>
                 ) : null}
+                {messages.map((m, i) => (
+                  <div
+                    key={i}
+                    className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                      m.role === "user"
+                        ? "ml-8 bg-primary text-primary-fg"
+                        : "mr-6 border border-border bg-bg text-fg"
+                    }`}
+                  >
+                    <p className="whitespace-pre-wrap">{m.text}</p>
+                    {m.role === "assistant" && m.aiUsed === false ? (
+                      <p className="mt-1 text-[10px] text-fg-muted">
+                        {hi ? "मानक सुरक्षा सलाह" : "Standard safety guidance"}
+                      </p>
+                    ) : null}
+                  </div>
+                ))}
+                {interimTranscript ? (
+                  <div className="ml-8 rounded-xl border border-primary/40 bg-surface-tint/40 px-3.5 py-2 text-xs italic text-fg">
+                    {interimTranscript}
+                  </div>
+                ) : null}
+                {busy ? (
+                  <p className="text-xs text-fg-muted">{hi ? "सोच रहे हैं…" : "Thinking…"}</p>
+                ) : null}
+                <div ref={endRef} />
               </div>
-            ))}
-            {interimTranscript ? (
-              <div className="ml-8 rounded-xl border border-primary/40 bg-surface-tint/40 px-3.5 py-2 text-xs italic text-fg">
-                {interimTranscript}
+
+              {voiceNote ? (
+                <p className="border-t border-border bg-bg px-4 py-2 text-[11px] text-amber-400">
+                  {voiceNote}
+                </p>
+              ) : null}
+
+              <form onSubmit={handleSend} className="flex items-center gap-2 border-t border-border p-3">
+                <button
+                  type="button"
+                  onClick={handleMicToggle}
+                  aria-label={
+                    listening
+                      ? hi
+                        ? "सुनना बंद करें"
+                        : "Stop listening"
+                      : hi
+                      ? "बोलकर पूछें"
+                      : `Speak (${speechLocale})`
+                  }
+                  title={
+                    speechSupported
+                      ? listening
+                        ? hi
+                          ? "सुन रहे हैं… रोकने के लिए दबाएं"
+                          : "Listening… tap to stop"
+                        : hi
+                        ? "बोलकर पूछें (हिन्दी)"
+                        : "Speak (English India)"
+                      : hi
+                      ? "वॉइस समर्थित नहीं है"
+                      : "Voice not supported in this browser"
+                  }
+                  className={`fl-focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                    listening
+                      ? "border-red-500 bg-red-600 text-white"
+                      : "border-border bg-bg text-fg hover:border-border-strong"
+                  }`}
+                >
+                  {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </button>
+                <label htmlFor="ask-fl-input" className="sr-only">
+                  {hi ? "सवाल लिखें" : "Type your question"}
+                </label>
+                <input
+                  id="ask-fl-input"
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={
+                    listening
+                      ? hi
+                        ? "सुन रहे हैं…"
+                        : "Listening…"
+                      : hi
+                      ? "सवाल लिखें या बोलें…"
+                      : "Type or speak your question…"
+                  }
+                  className="fl-focus-ring h-10 flex-1 rounded-full border border-border bg-bg px-3.5 text-xs text-fg placeholder:text-fg-muted"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !input.trim()}
+                  aria-label={hi ? "भेजें" : "Send"}
+                  className="fl-focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+                >
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </form>
+            </>
+          ) : (
+            <div className="flex flex-1 flex-col overflow-hidden">
+              {/* Saved voice messages list */}
+              <div className="flex-1 space-y-3 overflow-y-auto p-3 text-xs">
+                {!user ? (
+                  <div className="space-y-2 rounded-xl border border-border bg-bg p-4 text-center">
+                    <p className="text-fg-muted">
+                      {hi
+                        ? "एन्क्रिप्टेड वॉइस संदेश भेजने और सुनने के लिए साइन इन करें।"
+                        : "Sign in to record, send, play back, and delete encrypted voice messages."}
+                    </p>
+                    <Link
+                      href={isEmbedded ? "/signin?embed=1" : "/signin"}
+                      onClick={() => setChatOpen(false)}
+                      className="fl-focus-ring inline-flex h-8 items-center rounded-full bg-primary px-4 font-semibold text-primary-fg"
+                    >
+                      {hi ? "साइन इन" : "Sign in"}
+                    </Link>
+                  </div>
+                ) : vmLoading ? (
+                  <p className="text-fg-muted">{hi ? "लोड हो रहा है…" : "Loading voice messages…"}</p>
+                ) : voiceMessages.length === 0 ? (
+                  <p className="text-fg-muted">
+                    {hi
+                      ? "नीचे रिकॉर्ड बटन दबाएँ, सुनकर जांचें, फिर भेजें। सर्वर आपकी भाषा में टेक्स्ट व ऑडियो जवाब देगा।"
+                      : "Record a message below, preview it, then send. The server transcribes it and replies with text and audio in your language."}
+                  </p>
+                ) : (
+                  voiceMessages.map((vm) => (
+                    <div key={vm.id} className="space-y-2 rounded-xl border border-border bg-bg p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-medium text-fg">{vm.transcript_masked}</p>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteVoiceMessage(vm.id)}
+                          aria-label={hi ? "वॉइस संदेश हटाएँ" : "Delete voice message"}
+                          title={hi ? "हटाएँ" : "Delete"}
+                          className="fl-focus-ring shrink-0 rounded-md p-1 text-fg-muted hover:bg-red-500/10 hover:text-red-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      {vm.has_user_audio ? (
+                        audioUrls[`${vm.id}:user`] ? (
+                          <audio controls src={audioUrls[`${vm.id}:user`]} className="h-8 w-full" />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void fetchClipUrl(vm.id, "user")}
+                            className="fl-focus-ring inline-flex h-7 items-center gap-1 rounded-full border border-border px-2.5 text-[11px] text-fg-muted hover:text-fg"
+                          >
+                            <Volume2 className="h-3 w-3" aria-hidden="true" />
+                            <span>{hi ? "अपना ऑडियो चलाएँ" : "Play your recording"}</span>
+                          </button>
+                        )
+                      ) : null}
+
+                      <p className="rounded-lg border border-border bg-surface p-2 leading-relaxed text-fg">
+                        {vm.reply_text}
+                      </p>
+
+                      {vm.has_reply_audio ? (
+                        audioUrls[`${vm.id}:reply`] ? (
+                          <audio controls src={audioUrls[`${vm.id}:reply`]} className="h-8 w-full" />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void fetchClipUrl(vm.id, "reply")}
+                            className="fl-focus-ring inline-flex h-7 items-center gap-1 rounded-full bg-surface-tint px-2.5 text-[11px] font-medium text-primary"
+                          >
+                            <Volume2 className="h-3 w-3" aria-hidden="true" />
+                            <span>{hi ? "जवाब का ऑडियो सुनें" : "Play reply audio"}</span>
+                          </button>
+                        )
+                      ) : vm.audio_reply_error ? (
+                        <p className="text-[10px] text-amber-400">
+                          {hi ? "ऑडियो जवाब उपलब्ध नहीं:" : "Audio reply unavailable:"} {vm.audio_reply_error}
+                        </p>
+                      ) : null}
+                    </div>
+                  ))
+                )}
               </div>
-            ) : null}
-            {busy ? (
-              <p className="text-xs text-fg-muted">{hi ? "सोच रहे हैं…" : "Thinking…"}</p>
-            ) : null}
-            <div ref={endRef} />
-          </div>
 
-          {voiceNote ? (
-            <p className="border-t border-border bg-bg px-4 py-2 text-[11px] text-amber-400">
-              {voiceNote}
-            </p>
-          ) : null}
+              {vmError ? (
+                <p className="border-t border-border bg-bg px-3 py-2 text-[11px] text-red-400">{vmError}</p>
+              ) : null}
 
-          {/* Input + Mic + Send */}
-          <form onSubmit={handleSend} className="flex items-center gap-2 border-t border-border p-3">
-            <button
-              type="button"
-              onClick={handleMicToggle}
-              aria-label={
-                listening
-                  ? hi
-                    ? "सुनना बंद करें"
-                    : "Stop listening"
-                  : hi
-                  ? "बोलकर पूछें"
-                  : `Speak (${speechLocale})`
-              }
-              title={
-                speechSupported
-                  ? listening
-                    ? hi
-                      ? "सुन रहे हैं… रोकने के लिए दबाएं"
-                      : "Listening… tap to stop"
-                    : hi
-                    ? "बोलकर पूछें (हिन्दी)"
-                    : "Speak (English India)"
-                  : hi
-                  ? "वॉइस समर्थित नहीं है"
-                  : "Voice not supported in this browser"
-              }
-              className={`fl-focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                listening
-                  ? "border-red-500 bg-red-600 text-white"
-                  : "border-border bg-bg text-fg hover:border-border-strong"
-              }`}
-            >
-              {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-            </button>
-            <label htmlFor="ask-fl-input" className="sr-only">
-              {hi ? "सवाल लिखें" : "Type your question"}
-            </label>
-            <input
-              id="ask-fl-input"
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={
-                listening
-                  ? hi
-                    ? "सुन रहे हैं…"
-                    : "Listening…"
-                  : hi
-                  ? "सवाल लिखें या बोलें…"
-                  : "Type or speak your question…"
-              }
-              className="fl-focus-ring h-10 flex-1 rounded-full border border-border bg-bg px-3.5 text-xs text-fg placeholder:text-fg-muted"
-            />
-            <button
-              type="submit"
-              disabled={busy || !input.trim()}
-              aria-label={hi ? "भेजें" : "Send"}
-              className="fl-focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-fg hover:bg-primary-hover disabled:opacity-50"
-            >
-              <Send className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </form>
+              {/* Recorder & Preview Controls */}
+              <div className="space-y-2 border-t border-border p-3">
+                {previewUrl ? (
+                  <div className="space-y-2">
+                    <audio controls src={previewUrl} className="h-8 w-full" />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={cancelPreview}
+                        disabled={vmSending}
+                        className="fl-focus-ring h-9 flex-1 rounded-full border border-border text-xs font-medium text-fg hover:border-border-strong disabled:opacity-50"
+                      >
+                        {hi ? "रद्द करें" : "Cancel"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void sendVoiceMessage()}
+                        disabled={vmSending}
+                        className="fl-focus-ring h-9 flex-1 rounded-full bg-primary text-xs font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+                      >
+                        {vmSending ? (hi ? "भेज रहे हैं…" : "Sending…") : hi ? "भेजें" : "Send voice"}
+                      </button>
+                    </div>
+                  </div>
+                ) : recording ? (
+                  <button
+                    type="button"
+                    onClick={stopRecording}
+                    className="fl-focus-ring flex h-10 w-full items-center justify-center gap-2 rounded-full bg-red-600 text-xs font-semibold text-white hover:bg-red-500"
+                  >
+                    <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    <span>{hi ? "रिकॉर्डिंग रोकें" : "Stop recording"}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={!user}
+                    onClick={() => void startRecording()}
+                    className="fl-focus-ring flex h-10 w-full items-center justify-center gap-2 rounded-full bg-primary text-xs font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+                  >
+                    <Mic className="h-4 w-4" aria-hidden="true" />
+                    <span>{hi ? "वॉइस संदेश रिकॉर्ड करें" : "Record voice message"}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </section>
       ) : (
         <button
           type="button"
           onClick={() => setChatOpen(true)}
-          className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full border border-border-strong bg-surface px-4 text-xs font-semibold text-fg shadow-md hover:bg-surface-elevated"
+          className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full border border-border-strong bg-surface px-3.5 text-xs font-semibold text-fg shadow-md hover:bg-surface-elevated"
         >
-          <MessageCircleQuestion className="h-4 w-4 text-primary" aria-hidden="true" />
+          <img
+            src="/brand/ask-robot.svg"
+            alt=""
+            width={24}
+            height={24}
+            className="shrink-0"
+          />
           <span className="hidden sm:inline">{hi ? "FraudLens से पूछें" : "Ask FraudLens"}</span>
         </button>
       )}

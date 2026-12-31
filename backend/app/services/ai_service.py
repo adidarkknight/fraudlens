@@ -188,3 +188,115 @@ async def ask_fraudlens_chat(
     except Exception as exc:
         logger.warning("Ask FraudLens Gemini call failed: %s", exc)
         return _fallback_chat_reply(question, lang), False, f"ai_error:{type(exc).__name__}"
+
+
+async def transcribe_audio_with_gemini(
+    audio_bytes: bytes,
+    mime_type: str,
+) -> tuple[Optional[str], Optional[str]]:
+    """Transcribe uploaded audio on the server using Gemini 3.5 Transcribe."""
+    settings = get_settings()
+    if not settings.gemini_configured:
+        return None, "gemini_api_key_missing"
+
+    import base64
+
+    raw_mime = mime_type.split(";")[0].strip().lower()
+    mime_map = {
+        "audio/x-m4a": "audio/m4a",
+        "audio/mp4": "audio/m4a",
+    }
+    clean_mime = mime_map.get(raw_mime, raw_mime or "audio/webm")
+
+    try:
+        from google import genai
+
+        client = genai.Client(
+            api_key=settings.gemini_api_key.strip(),
+            http_options={"api_version": "v1beta"},
+        )
+        encoded = base64.b64encode(audio_bytes).decode("ascii")
+
+        def _call_transcribe():
+            return client.interactions.create(
+                model="gemini-3.5-transcribe",
+                input=[
+                    {
+                        "type": "audio",
+                        "data": encoded,
+                        "mime_type": clean_mime,
+                    }
+                ],
+            )
+
+        interaction = await asyncio.wait_for(asyncio.to_thread(_call_transcribe), timeout=35.0)
+        text = (interaction.output_text or "").strip()
+        if not text:
+            return None, "empty_transcript"
+        return text, None
+    except asyncio.TimeoutError:
+        logger.warning("Gemini transcription timed out.")
+        return None, "transcription_timeout"
+    except Exception as exc:
+        logger.warning("Gemini transcription failed: %s", exc)
+        return None, f"transcription_error:{type(exc).__name__}"
+
+
+async def synthesize_speech_with_gemini(
+    text: str,
+    lang: Literal["en", "hi"],
+) -> tuple[Optional[bytes], Optional[str], Optional[str]]:
+    """Synthesize calm spoken reply WAV bytes using Gemini 3.8 Flash-Lite TTS."""
+    settings = get_settings()
+    if not settings.gemini_configured:
+        return None, None, "gemini_api_key_missing"
+
+    import base64
+
+    try:
+        from google import genai
+
+        client = genai.Client(
+            api_key=settings.gemini_api_key.strip(),
+            http_options={"api_version": "v1beta"},
+        )
+        style = (
+            "calm, reassuring, and clear Indian Hindi assistant"
+            if lang == "hi"
+            else "calm, reassuring, and clear Indian English assistant"
+        )
+
+        def _call_tts():
+            return client.interactions.create(
+                model="gemini-3.8-flash-lite-tts",
+                input=[
+                    {
+                        "type": "user_input",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": text[:1000],
+                                "annotations": [
+                                    {"type": "speech_metadata", "style": style},
+                                ],
+                            }
+                        ],
+                    }
+                ],
+                response_format={"type": "audio"},
+                generation_config={"speech_config": [{"voice": "Kore"}]},
+            )
+
+        interaction = await asyncio.wait_for(asyncio.to_thread(_call_tts), timeout=35.0)
+        out_audio = getattr(interaction, "output_audio", None)
+        if not out_audio or not getattr(out_audio, "data", None):
+            return None, None, "empty_tts_audio"
+        raw = base64.b64decode(out_audio.data)
+        mime = getattr(out_audio, "mime_type", None) or "audio/wav"
+        return raw, mime, None
+    except asyncio.TimeoutError:
+        logger.warning("Gemini TTS timed out.")
+        return None, None, "tts_timeout"
+    except Exception as exc:
+        logger.warning("Gemini TTS failed: %s", exc)
+        return None, None, f"tts_error:{type(exc).__name__}"

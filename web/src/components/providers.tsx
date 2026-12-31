@@ -12,21 +12,15 @@ import { dictionaries, type Dictionary, type Lang } from "@/lib/i18n";
 import { fetchMe, updatePreferences, type UserProfile } from "@/lib/api";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
 
-export type ThemeMode = "light" | "dark" | "system";
-
-export interface DemoSession {
-  display_name: string;
-  phone: string | null;
-  email: string | null;
-  city: string | null;
-  lang: Lang;
-  isDemo: true;
-}
+// Only Light and Dark themes (no System option). Default: Dark.
+export type ThemeMode = "light" | "dark";
+export type FrameMode = "desktop" | "mobile";
 
 interface ThemeContextValue {
   mode: ThemeMode;
-  resolved: "light" | "dark";
+  resolved: ThemeMode;
   setMode: (mode: ThemeMode) => void;
+  toggleTheme: () => void;
 }
 
 interface LangContextValue {
@@ -39,14 +33,12 @@ interface LangContextValue {
 interface AuthContextValue {
   user: FirebaseUser | null;
   profile: UserProfile | null;
-  demoSession: DemoSession | null;
   isSignedIn: boolean;
   isAdmin: boolean;
   needsOnboarding: boolean;
   configured: boolean;
   loading: boolean;
   signInWithGoogle: (opts?: { loginHint?: string; preferredName?: string }) => Promise<string | null>;
-  setDemoSession: (session: DemoSession | null) => void;
   signOut: () => Promise<void>;
   getIdToken: () => Promise<string | null>;
   refreshProfile: () => Promise<UserProfile | null>;
@@ -57,6 +49,10 @@ interface UiContextValue {
   setSidebarCollapsed: (v: boolean) => void;
   chatOpen: boolean;
   setChatOpen: (v: boolean) => void;
+  helpOpen: boolean;
+  setHelpOpen: (v: boolean) => void;
+  frameMode: FrameMode;
+  setFrameMode: (v: FrameMode) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -67,7 +63,6 @@ const UiContext = createContext<UiContextValue | null>(null);
 const THEME_STORAGE_KEY = "fraudlens-theme";
 const LANG_STORAGE_KEY = "fraudlens-lang";
 const SIDEBAR_STORAGE_KEY = "fraudlens-sidebar-collapsed";
-const DEMO_SESSION_KEY = "fraudlens-demo-session";
 
 export function formatAuthError(err: unknown): string {
   const code =
@@ -79,82 +74,77 @@ export function formatAuthError(err: unknown): string {
   if (code === "auth/unauthorized-domain" || msg.includes("unauthorized-domain")) {
     const host = typeof window !== "undefined" ? window.location.hostname : "";
     if (host === "127.0.0.1") {
-      return "This browser address (127.0.0.1) is not allowed for Google sign-in. Please open http://localhost:3000 instead.";
+      return "This address (127.0.0.1) is not authorized for Google sign-in. Please open http://localhost:3000 instead.";
     }
-    return `Sign-in is not enabled for "${host || "this domain"}" yet. Open http://localhost:3000 or add this domain in Authentication settings.`;
+    return `Sign-in is not authorized for "${host || "this domain"}". Add it in Firebase Console → Authentication → Authorized domains.`;
   }
   if (code === "auth/popup-closed-by-user") {
-    return "Sign-in popup was closed before completing.";
+    return "Sign-in window was closed before completing.";
   }
   if (code === "auth/popup-blocked") {
-    return "Sign-in popup was blocked by your browser. Please allow popups and try again.";
+    return "Popup was blocked by your browser. Allow popups and try again.";
   }
   if (code === "auth/network-request-failed") {
     return "Network error while signing in. Check your connection and try again.";
   }
-  if (code === "auth/operation-not-allowed") {
-    return "This sign-in method is not enabled yet.";
+  if (
+    code === "auth/operation-not-allowed" ||
+    code === "auth/billing-not-enabled" ||
+    code === "auth/invalid-app-credential" ||
+    code === "auth/captcha-check-failed"
+  ) {
+    return "Phone SMS OTP is not enabled on this Firebase project (requires Blaze billing). Please use Google sign-in.";
   }
-  return "Could not complete sign-in. Please try again.";
+  return msg || "Could not complete sign-in. Please try again.";
 }
 
-function applyThemeClass(mode: ThemeMode): "light" | "dark" {
+function applyThemeClass(mode: ThemeMode): ThemeMode {
   if (typeof window === "undefined") return "dark";
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  const resolved = mode === "system" ? (prefersDark ? "dark" : "light") : mode;
-  document.documentElement.classList.toggle("dark", resolved === "dark");
-  document.documentElement.style.colorScheme = resolved;
-  return resolved;
+  document.documentElement.classList.toggle("dark", mode === "dark");
+  document.documentElement.style.colorScheme = mode;
+  return mode;
 }
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>("dark");
-  const [resolved, setResolved] = useState<"light" | "dark">("dark");
   const [lang, setLangState] = useState<Lang>("en");
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [demoSession, setDemoSessionState] = useState<DemoSession | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(isFirebaseConfigured);
   const [sidebarCollapsed, setSidebarCollapsedState] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [frameMode, setFrameMode] = useState<FrameMode>("desktop");
 
   useEffect(() => {
-    const savedTheme = (localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null) ?? "dark";
-    const validTheme: ThemeMode =
-      savedTheme === "light" || savedTheme === "dark" || savedTheme === "system"
-        ? savedTheme
-        : "dark";
+    const rawTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    const validTheme: ThemeMode = rawTheme === "light" ? "light" : "dark";
     setModeState(validTheme);
-    setResolved(applyThemeClass(validTheme));
+    applyThemeClass(validTheme);
 
-    const savedLang = (localStorage.getItem(LANG_STORAGE_KEY) as Lang | null) ?? "en";
+    const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
     const validLang: Lang = savedLang === "hi" ? "hi" : "en";
     setLangState(validLang);
     document.documentElement.lang = validLang;
 
-    const savedCollapsed = localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true";
-    setSidebarCollapsedState(savedCollapsed);
+    setSidebarCollapsedState(localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true");
 
-    try {
-      const rawDemo = localStorage.getItem(DEMO_SESSION_KEY);
-      if (rawDemo) {
-        const parsed = JSON.parse(rawDemo) as DemoSession;
-        if (parsed && parsed.isDemo && parsed.display_name) {
-          setDemoSessionState(parsed);
-        }
+    // Sync theme/language across Mobile iframe & parent desktop window via storage events
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === THEME_STORAGE_KEY) {
+        const next: ThemeMode = e.newValue === "light" ? "light" : "dark";
+        setModeState(next);
+        applyThemeClass(next);
       }
-    } catch {
-      localStorage.removeItem(DEMO_SESSION_KEY);
-    }
+      if (e.key === LANG_STORAGE_KEY) {
+        const next: Lang = e.newValue === "hi" ? "hi" : "en";
+        setLangState(next);
+        document.documentElement.lang = next;
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
-
-  useEffect(() => {
-    if (mode !== "system") return;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const listener = () => setResolved(applyThemeClass("system"));
-    mq.addEventListener("change", listener);
-    return () => mq.removeEventListener("change", listener);
-  }, [mode]);
 
   const loadBackendProfile = useCallback(
     async (fbUser: FirebaseUser | null): Promise<UserProfile | null> => {
@@ -183,11 +173,6 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     }
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       setUser(fbUser);
-      if (fbUser) {
-        // Real session takes precedence over any local demo preview
-        setDemoSessionState(null);
-        localStorage.removeItem(DEMO_SESSION_KEY);
-      }
       await loadBackendProfile(fbUser);
       setAuthLoading(false);
     });
@@ -195,10 +180,15 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   }, [loadBackendProfile]);
 
   const setMode = useCallback((next: ThemeMode) => {
-    setModeState(next);
-    localStorage.setItem(THEME_STORAGE_KEY, next);
-    setResolved(applyThemeClass(next));
+    const safe: ThemeMode = next === "light" ? "light" : "dark";
+    setModeState(safe);
+    localStorage.setItem(THEME_STORAGE_KEY, safe);
+    applyThemeClass(safe);
   }, []);
+
+  const toggleTheme = useCallback(() => {
+    setMode(mode === "dark" ? "light" : "dark");
+  }, [mode, setMode]);
 
   const setLang = useCallback((next: Lang) => {
     setLangState(next);
@@ -215,20 +205,11 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     localStorage.setItem(SIDEBAR_STORAGE_KEY, v ? "true" : "false");
   }, []);
 
-  const setDemoSession = useCallback((session: DemoSession | null) => {
-    setDemoSessionState(session);
-    if (session) {
-      localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(session));
-    } else {
-      localStorage.removeItem(DEMO_SESSION_KEY);
-    }
-  }, []);
-
   const signInWithGoogle = useCallback(
     async (opts?: { loginHint?: string; preferredName?: string }): Promise<string | null> => {
       const auth = getFirebaseAuth();
       if (!auth) {
-        return "Google sign-in is not available right now. Please try again later.";
+        return "Google sign-in is not configured on this deployment.";
       }
       try {
         const provider = new GoogleAuthProvider();
@@ -239,8 +220,6 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         provider.setCustomParameters(params);
 
         const cred = await signInWithPopup(auth, provider);
-        setDemoSession(null);
-
         const token = await cred.user.getIdToken();
         const preferredName = opts?.preferredName?.trim();
         if (preferredName) {
@@ -249,7 +228,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             setProfile(updated);
             return null;
           } catch {
-            // fall through to fetch profile
+            // fall through to reload profile
           }
         }
         await loadBackendProfile(cred.user);
@@ -258,7 +237,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         return formatAuthError(err);
       }
     },
-    [loadBackendProfile, setDemoSession]
+    [loadBackendProfile]
   );
 
   const signOut = useCallback(async () => {
@@ -267,8 +246,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       await fbSignOut(auth);
     }
     setProfile(null);
-    setDemoSession(null);
-  }, [user, setDemoSession]);
+  }, [user]);
 
   const getIdToken = useCallback(async (): Promise<string | null> => {
     if (!user) return null;
@@ -279,11 +257,14 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     return loadBackendProfile(user);
   }, [user, loadBackendProfile]);
 
-  const isSignedIn = Boolean(user || demoSession);
+  const isSignedIn = Boolean(user);
   const isAdmin = Boolean(user && profile?.role === "admin");
   const needsOnboarding = Boolean(user && profile && (!profile.display_name || !profile.city));
 
-  const themeValue = useMemo(() => ({ mode, resolved, setMode }), [mode, resolved, setMode]);
+  const themeValue = useMemo(
+    () => ({ mode, resolved: mode, setMode, toggleTheme }),
+    [mode, setMode, toggleTheme]
+  );
   const langValue = useMemo(
     () => ({ lang, t: dictionaries[lang], setLang, toggleLang }),
     [lang, setLang, toggleLang]
@@ -292,36 +273,30 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       profile,
-      demoSession,
       isSignedIn,
       isAdmin,
       needsOnboarding,
       configured: isFirebaseConfigured,
       loading: authLoading,
       signInWithGoogle,
-      setDemoSession,
       signOut,
       getIdToken,
       refreshProfile,
     }),
-    [
-      user,
-      profile,
-      demoSession,
-      isSignedIn,
-      isAdmin,
-      needsOnboarding,
-      authLoading,
-      signInWithGoogle,
-      setDemoSession,
-      signOut,
-      getIdToken,
-      refreshProfile,
-    ]
+    [user, profile, isSignedIn, isAdmin, needsOnboarding, authLoading, signInWithGoogle, signOut, getIdToken, refreshProfile]
   );
   const uiValue = useMemo(
-    () => ({ sidebarCollapsed, setSidebarCollapsed, chatOpen, setChatOpen }),
-    [sidebarCollapsed, setSidebarCollapsed, chatOpen]
+    () => ({
+      sidebarCollapsed,
+      setSidebarCollapsed,
+      chatOpen,
+      setChatOpen,
+      helpOpen,
+      setHelpOpen,
+      frameMode,
+      setFrameMode,
+    }),
+    [sidebarCollapsed, setSidebarCollapsed, chatOpen, helpOpen, frameMode]
   );
 
   return (

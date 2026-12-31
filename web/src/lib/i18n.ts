@@ -27,7 +27,6 @@ export interface Dictionary {
     label: string;
     light: string;
     dark: string;
-    system: string;
   };
   severity: {
     high: string;
@@ -137,7 +136,6 @@ export const dictionaries: Record<Lang, Dictionary> = {
       label: "Theme",
       light: "Light",
       dark: "Dark",
-      system: "System",
     },
     severity: {
       high: "High Risk",
@@ -308,7 +306,6 @@ export const dictionaries: Record<Lang, Dictionary> = {
       label: "थीम",
       light: "लाइट",
       dark: "डार्क",
-      system: "सिस्टम",
     },
     severity: {
       high: "उच्च जोखिम",

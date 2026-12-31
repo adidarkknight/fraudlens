@@ -11,7 +11,7 @@ export interface UserProfile {
   city: string | null;
   role: UserRole;
   lang: "en" | "hi";
-  theme: "light" | "dark" | "system";
+  theme: "light" | "dark";
   created_at: string;
 }
 
@@ -169,7 +169,7 @@ export function updatePreferences(
     display_name?: string;
     city?: string;
     lang?: "en" | "hi";
-    theme?: "light" | "dark" | "system";
+    theme?: "light" | "dark";
   },
   idToken: string
 ): Promise<UserProfile> {

@@ -26,6 +26,7 @@ from app.models.entities import (
     TrustedContact,
     User,
     UserRole,
+    VoiceMessage,
 )
 
 __all__ = [

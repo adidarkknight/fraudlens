@@ -84,16 +84,13 @@ def test_family_protect_invite_accept_consent_alert_and_remove(client: TestClien
     assert client.get("/api/v1/family/links", headers=invitee).json() == []
 
 
-def test_breach_check_returns_labelled_demo_without_key(client: TestClient) -> None:
+def test_breach_check_returns_honest_503_without_key(client: TestClient) -> None:
     bad = client.post("/api/v1/breach/check", json={"email": "not-an-email"})
     assert bad.status_code == 400
 
     res = client.post("/api/v1/breach/check", json={"email": "person@example.com"})
-    assert res.status_code == 200
-    body = res.json()
-    assert body["is_demo"] is True
-    assert body["source"] == "demo_simulation"
-    assert "*" in body["email_masked"]
+    assert res.status_code == 503
+    assert "HIBP_API_KEY" in res.json()["detail"]
 
 
 def test_demo_alerts_isolated_from_real_analytics(client: TestClient) -> None:
@@ -144,3 +141,38 @@ def test_victim_report_tracking_lifecycle(client: TestClient) -> None:
 
     rows = client.get("/api/v1/reports/incident", headers=user_h).json()
     assert any(r["id"] == rid and r["ack_number"] == "ACK-2026-12345" for r in rows)
+
+
+def test_voice_message_auth_and_validation(client: TestClient) -> None:
+    # Unauthenticated list & upload must return 401
+    assert client.get("/api/v1/assistant/voice-messages").status_code == 401
+    unauth = client.post(
+        "/api/v1/assistant/voice-message",
+        files={"audio": ("clip.webm", b"fake", "audio/webm")},
+        data={"lang": "en"},
+    )
+    assert unauth.status_code == 401
+
+    # Unsupported mime rejected cleanly
+    user_h = _auth("uid-voice-val")
+    bad_mime = client.post(
+        "/api/v1/assistant/voice-message",
+        files={"audio": ("clip.txt", b"hello", "text/plain")},
+        data={"lang": "en"},
+        headers=user_h,
+    )
+    assert bad_mime.status_code == 400
+
+    # Empty audio rejected cleanly
+    empty_audio = client.post(
+        "/api/v1/assistant/voice-message",
+        files={"audio": ("clip.webm", b"", "audio/webm")},
+        data={"lang": "en"},
+        headers=user_h,
+    )
+    assert empty_audio.status_code == 400
+
+    # Owner list returns empty initially, delete missing returns 404
+    assert client.get("/api/v1/assistant/voice-messages", headers=user_h).json() == []
+    assert client.delete("/api/v1/assistant/voice-messages/nonexistent-id", headers=user_h).status_code == 404
+

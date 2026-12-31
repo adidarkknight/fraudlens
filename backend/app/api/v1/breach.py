@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-import hashlib
 import re
-from typing import Annotated, Optional
+from typing import Optional
 from urllib.parse import quote
 
 import httpx
@@ -31,7 +30,7 @@ class BreachItemOut(BaseModel):
 
 class BreachCheckOut(BaseModel):
     email_masked: str
-    source: str  # "have_i_been_pwned" | "demo_simulation"
+    source: str  # "have_i_been_pwned"
     is_demo: bool
     breached: bool
     breach_count: int
@@ -49,29 +48,13 @@ async def check_email_breach(payload: BreachCheckIn) -> BreachCheckOut:
     masked = mask_email(email) or email
 
     if not settings.hibp_configured:
-        # Clearly labelled deterministic demo result when HIBP_API_KEY is not configured.
-        digest = int(hashlib.sha256(email.encode("utf-8")).hexdigest()[:2], 16)
-        demo_found = (digest % 2) == 0
-        items = (
-            [
-                BreachItemOut(
-                    name="DEMO — Sample E-Commerce Exposure",
-                    breach_date="2024-06-15",
-                    data_classes=["Email addresses", "Names", "Phone numbers"],
-                    description="Simulated demo entry because HIBP_API_KEY is not configured on this server.",
-                )
-            ]
-            if demo_found
-            else []
-        )
-        return BreachCheckOut(
-            email_masked=masked,
-            source="demo_simulation",
-            is_demo=True,
-            breached=demo_found,
-            breach_count=len(items),
-            breaches=items,
-            note="DEMO result: add HIBP_API_KEY in backend/.env for live Have I Been Pwned checks. We never store your email or ask for passwords or card numbers.",
+        # Honest error — never return mock or simulated breach results.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Live data breach check is unavailable because HIBP_API_KEY is not configured on this server. "
+                "Have I Been Pwned API v3 requires a paid API key."
+            ),
         )
 
     url = f"https://haveibeenpwned.com/api/v3/breachedaccount/{quote(email)}?truncateResponse=false"

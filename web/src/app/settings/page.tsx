@@ -183,7 +183,6 @@ export default function SettingsPage() {
   const themes: { id: ThemeMode; label: string }[] = [
     { id: "light", label: t.theme.light },
     { id: "dark", label: t.theme.dark },
-    { id: "system", label: t.theme.system },
   ];
 
   return (

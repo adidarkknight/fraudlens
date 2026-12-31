@@ -398,3 +398,20 @@ class DemoAlert(Base):
     title: Mapped[str] = mapped_column(String(180), nullable=False)
     severity: Mapped[str] = mapped_column(String(16), default="high", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)
+
+
+# Supporting: Encrypted Voice Messages for Ask FraudLens (strictly owner-scoped)
+class VoiceMessage(Base):
+    __tablename__ = "voice_messages"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    lang: Mapped[str] = mapped_column(String(5), default="en", nullable=False)
+    user_audio_mime: Mapped[str] = mapped_column(String(64), default="audio/webm", nullable=False)
+    user_audio_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
+    transcript_masked: Mapped[str] = mapped_column(Text, nullable=False)
+    reply_text: Mapped[str] = mapped_column(Text, nullable=False)
+    reply_audio_mime: Mapped[Optional[str]] = mapped_column(String(64))
+    reply_audio_encrypted: Mapped[Optional[str]] = mapped_column(Text)
+    ai_used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)

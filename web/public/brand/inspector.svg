@@ -1,0 +1,26 @@
+<svg width="180" height="200" viewBox="0 0 180 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="90" cy="94" r="74" fill="#2A1327"/>
+  <path d="M34 190C38 148 60 134 90 134C120 134 142 148 146 190H34Z" fill="#180C17" stroke="#E02CC0" stroke-width="2.5"/>
+  <path d="M74 134L90 158L106 134" fill="#FAF7FB"/>
+  <path d="M87 145L90 141L93 145L96 174L90 182L84 174L87 145Z" fill="#B0259A"/>
+  <path d="M62 138L82 174L70 190" stroke="#E02CC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M118 138L98 174L110 190" stroke="#E02CC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="80" y="118" width="20" height="20" rx="8" fill="#D9A37C"/>
+  <rect x="58" y="60" width="64" height="68" rx="30" fill="#E3B18D"/>
+  <path d="M56 80C54 54 72 44 90 44C108 44 126 54 124 80C118 68 104 64 90 64C76 64 62 68 56 80Z" fill="#1C1020"/>
+  <path d="M54 60C54 48 70 38 90 38C110 38 126 48 126 60H54Z" fill="#180C17" stroke="#B0259A" stroke-width="2"/>
+  <path d="M52 60H128C128 65 124 68 118 68H62C56 68 52 65 52 60Z" fill="#2A1327"/>
+  <path d="M90 43L96 45.5V50C96 53.5 93.4 56 90 57C86.6 56 84 53.5 84 50V45.5L90 43Z" fill="#FF4DD2"/>
+  <rect x="67" y="84" width="19" height="14" rx="6" fill="#FFFFFF" stroke="#1C1020" stroke-width="2.6"/>
+  <rect x="94" y="84" width="19" height="14" rx="6" fill="#FFFFFF" stroke="#1C1020" stroke-width="2.6"/>
+  <line x1="86" y1="91" x2="94" y2="91" stroke="#1C1020" stroke-width="2.6"/>
+  <circle cx="77" cy="91" r="3.4" fill="#1C1020"/>
+  <circle cx="104" cy="91" r="3.4" fill="#1C1020"/>
+  <path d="M80 108C84 113 96 113 100 108" stroke="#5A3321" stroke-width="2.8" stroke-linecap="round"/>
+  <rect x="112" y="152" width="18" height="18" rx="4" fill="#0F090E" stroke="#E02CC0" stroke-width="1.5"/>
+  <path d="M121 155.5L126.5 166H115.5L121 155.5Z" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
+  <line x1="114" y1="161.5" x2="128" y2="161.5" stroke="#E02CC0" stroke-width="1.4"/>
+  <circle cx="144" cy="122" r="18" fill="#140C13" fill-opacity="0.35" stroke="#FF4DD2" stroke-width="4"/>
+  <line x1="156" y1="136" x2="168" y2="150" stroke="#B0259A" stroke-width="6" stroke-linecap="round"/>
+  <path d="M136 118C138 113 143 110 148 111" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>
+</svg>

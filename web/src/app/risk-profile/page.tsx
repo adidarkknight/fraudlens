@@ -67,7 +67,7 @@ const QUESTIONS: Question[] = [
     ],
     actionEn: "Never sideload APKs or remote-access apps requested by callers.",
     actionHi: "कॉलर के कहने पर कभी APK या स्क्रीन शेयर ऐप इंस्टॉल न करें।",
-    href: "/device-protection",
+    href: "/learn",
   },
   {
     id: "family",

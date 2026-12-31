@@ -24,6 +24,7 @@ from app.models.entities import (
     Scan,
     TrustedContact,
     User,
+    VoiceMessage,
 )
 from app.schemas.common import (
     DataDeletionResponse,
@@ -119,6 +120,7 @@ def delete_my_data(
     db.query(FamilyLink).filter(FamilyLink.inviter_user_id == user_id).delete()
     db.query(FamilyLink).filter(FamilyLink.invitee_user_id == user_id).update({"invitee_user_id": None, "status": "removed", "consent_share_high_risk": False})
     db.query(DemoAlert).filter(DemoAlert.user_id == user_id).delete()
+    db.query(VoiceMessage).filter(VoiceMessage.user_id == user_id).delete()
     db.query(CallEvent).filter(CallEvent.user_id == user_id).delete()
     db.query(IncidentReport).filter(IncidentReport.user_id == user_id).delete()
     db.query(TrustedContact).filter(TrustedContact.user_id == user_id).delete()

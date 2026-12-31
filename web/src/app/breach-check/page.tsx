@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/ui";
 
 interface BreachResult {
   email_masked: string;
-  source: "have_i_been_pwned" | "demo_simulation";
+  source: string;
   is_demo: boolean;
   breached: boolean;
   breach_count: number;
@@ -42,7 +42,14 @@ export default function BreachCheckPage() {
         body: JSON.stringify({ email: email.trim() }),
       });
       if (!res.ok) {
-        throw new Error("Please enter a valid email address.");
+        const body = await res.json().catch(() => null);
+        const detail =
+          body && typeof body.detail === "string"
+            ? body.detail
+            : hi
+            ? "डेटा ब्रीच जाँच अभी उपलब्ध नहीं है।"
+            : "Live breach check is unavailable right now.";
+        throw new Error(detail);
       }
       setResult((await res.json()) as BreachResult);
     } catch (err) {
@@ -65,8 +72,8 @@ export default function BreachCheckPage() {
         title={hi ? "जांचें कि आपका ईमेल किसी डेटा लीक में था या नहीं" : "Check if your email appeared in a breach"}
         subtitle={
           hi
-            ? "Have I Been Pwned API से सुरक्षित सर्वर-साइड जाँच। हम कभी भी कार्ड नंबर या पासवर्ड नहीं माँगते और न ही ईमेल स्टोर करते हैं।"
-            : "Server-side lookup via Have I Been Pwned. We never store your email and never ask for passwords or card numbers."
+            ? "Have I Been Pwned API v3 से सुरक्षित सर्वर-साइड जाँच। हम कभी भी कार्ड नंबर या पासवर्ड नहीं माँगते और न ही ईमेल स्टोर करते हैं।"
+            : "Server-side lookup via Have I Been Pwned API v3. We never store your email and never ask for passwords or card numbers."
         }
       />
 
@@ -100,7 +107,11 @@ export default function BreachCheckPage() {
               : "Only an email address is accepted — never enter passwords or card numbers."}
           </span>
         </p>
-        {error ? <p className="text-xs text-red-400">{error}</p> : null}
+        {error ? (
+          <div role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-300">
+            {error}
+          </div>
+        ) : null}
       </form>
 
       {result ? (
@@ -123,13 +134,7 @@ export default function BreachCheckPage() {
               </h2>
             </div>
 
-            {result.is_demo ? (
-              <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-400">
-                DEMO
-              </span>
-            ) : (
-              <span className="text-xs text-fg-muted">Have I Been Pwned</span>
-            )}
+            <span className="text-xs text-fg-muted">Have I Been Pwned</span>
           </div>
 
           <p className="text-xs text-fg-muted">{result.email_masked}</p>

@@ -1,0 +1,11 @@
+<svg width="240" height="64" viewBox="0 0 240 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g>
+    <path d="M9 22V13C9 10.7909 10.7909 9 13 9H22" stroke="#9C1F89" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M42 9H51C53.2091 9 55 10.7909 55 13V22" stroke="#9C1F89" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M55 42V51C55 53.2091 53.2091 55 51 55H42" stroke="#9C1F89" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M22 55H13C10.7909 55 9 53.2091 9 51V42" stroke="#9C1F89" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M32 18L46.5 44H17.5L32 18Z" stroke="#1C1020" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <line x1="12" y1="33" x2="52" y2="33" stroke="#B0259A" stroke-width="4.2" stroke-linecap="round"/>
+  </g>
+  <text x="68" y="42" fill="#1C1020" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="33" font-weight="800" letter-spacing="-0.8">fraudlens</text>
+</svg>

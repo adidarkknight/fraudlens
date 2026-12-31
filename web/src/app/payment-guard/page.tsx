@@ -32,7 +32,6 @@ export default function PaymentGuardPage() {
   const [qRefundTrap, setQRefundTrap] = useState<boolean | null>(null);
   const [qRushedCall, setQRushedCall] = useState<boolean | null>(null);
   const [bioState, setBioState] = useState<"idle" | "checking" | "verified" | "unsupported" | "failed">("idle");
-  const [manualAck, setManualAck] = useState(false);
   const [decision, setDecision] = useState<"cancelled" | "proceed_warning" | null>(null);
 
   const speakPayee = () => {
@@ -53,7 +52,6 @@ export default function PaymentGuardPage() {
     setError(null);
     setDecision(null);
     setBioState("idle");
-    setManualAck(false);
     setQKnowPayee(null);
     setQRefundTrap(null);
     setQRushedCall(null);
@@ -130,8 +128,7 @@ export default function PaymentGuardPage() {
   };
 
   const allQuestionsAnswered = qKnowPayee !== null && qRefundTrap !== null && qRushedCall !== null;
-  const canConfirmProceed =
-    allQuestionsAnswered && (bioState === "verified" || ((bioState === "unsupported" || bioState === "failed") && manualAck));
+  const canConfirmProceed = allQuestionsAnswered && bioState === "verified";
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-6 py-10 lg:px-8">
@@ -395,19 +392,15 @@ export default function PaymentGuardPage() {
               ) : null}
 
               {bioState === "unsupported" || bioState === "failed" ? (
-                <label className="flex items-start gap-2 pt-1 text-[11px] text-amber-300">
-                  <input
-                    type="checkbox"
-                    checked={manualAck}
-                    onChange={(e) => setManualAck(e.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    {hi
-                      ? "इस डिवाइस/ब्राउज़र पर बायोमेट्रिक सत्यापन उपलब्ध नहीं हुआ। मैं समझता हूँ कि यह भुगतान उच्च जोखिम वाला हो सकता है।"
-                      : "Device biometric verification isn't available here. I confirm I understand this payment shows high-risk signals."}
-                  </span>
-                </label>
+                <p role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-300">
+                  {bioState === "unsupported"
+                    ? hi
+                      ? "इस डिवाइस/ब्राउज़र पर वास्तविक बायोमेट्रिक (Face ID / फ़िंगरप्रिंट) प्रमाणक उपलब्ध नहीं है। भुगतान को रद्द करने की सलाह दी जाती है।"
+                      : "No platform biometric authenticator (Face ID / Fingerprint) is available on this device/browser. Cancelling this payment is strongly recommended."
+                    : hi
+                    ? "बायोमेट्रिक सत्यापन पूरा नहीं हो सका। कृपया पुनः प्रयास करें या भुगतान रद्द करें।"
+                    : "Biometric verification did not succeed. Retry or cancel this payment."}
+                </p>
               ) : null}
             </div>
 
