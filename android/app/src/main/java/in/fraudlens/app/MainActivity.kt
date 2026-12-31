@@ -68,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import `in`.fraudlens.app.data.ApiClientFactory
 import `in`.fraudlens.app.data.AppPreferences
+import `in`.fraudlens.app.data.AuthHelper
 import `in`.fraudlens.app.data.CallAlertEntity
 import `in`.fraudlens.app.data.CallLookupDto
 import `in`.fraudlens.app.data.FlaggedNumberEntity
@@ -308,8 +309,10 @@ private fun ScanScreen(apiBaseUrl: String, hi: Boolean) {
                 scope.launch {
                     try {
                         val api = ApiClientFactory.create(apiBaseUrl)
+                        val auth = AuthHelper.getBearerToken()
                         result = api.scanMessage(
-                            ScanMessageRequest(text = input.trim(), lang = if (hi) "hi" else "en")
+                            req = ScanMessageRequest(text = input.trim(), lang = if (hi) "hi" else "en"),
+                            auth = auth,
                         )
                     } catch (e: Exception) {
                         error = e.message ?: "Unable to connect to backend ($apiBaseUrl)"
@@ -506,6 +509,23 @@ private fun SettingsConsentScreen(
     val callEnabled by prefs.callScreenEnabled.collectAsState(initial = false)
     var urlDraft by remember(apiBaseUrl) { mutableStateOf(apiBaseUrl) }
     var statusMsg by remember { mutableStateOf<String?>(null) }
+    var signedInEmail by remember { mutableStateOf(AuthHelper.currentUser()?.email) }
+    var emailInput by remember { mutableStateOf("") }
+    var passwordInput by remember { mutableStateOf("") }
+
+    val googleLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        scope.launch {
+            try {
+                val user = AuthHelper.signInWithGoogleIntent(res.data)
+                signedInEmail = user.email ?: user.displayName ?: "Signed in"
+                statusMsg = "Signed in as $signedInEmail"
+            } catch (e: Exception) {
+                statusMsg = e.message ?: "Google Sign-In failed"
+            }
+        }
+    }
 
     val permLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -547,6 +567,69 @@ private fun SettingsConsentScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+        item {
+            Card {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (hi) "खाता (Firebase साइन-इन)" else "Account (Firebase Sign-In)", fontWeight = FontWeight.SemiBold)
+                    if (signedInEmail != null) {
+                        Text(
+                            if (hi) "साइन-इन: $signedInEmail" else "Signed in as: $signedInEmail",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LowRiskGreen
+                        )
+                        OutlinedButton(onClick = {
+                            AuthHelper.signOut(context)
+                            signedInEmail = null
+                            statusMsg = if (hi) "साइन-आउट किया गया।" else "Signed out."
+                        }) {
+                            Text(if (hi) "साइन-आउट" else "Sign Out")
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                val intent = AuthHelper.googleSignInClient(context).signInIntent
+                                googleLauncher.launch(intent)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (hi) "Google से साइन-इन करें" else "Sign in with Google")
+                        }
+                        OutlinedTextField(
+                            value = emailInput,
+                            onValueChange = { emailInput = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(if (hi) "ईमेल" else "Email") }
+                        )
+                        OutlinedTextField(
+                            value = passwordInput,
+                            onValueChange = { passwordInput = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(if (hi) "पासवर्ड" else "Password") }
+                        )
+                        OutlinedButton(
+                            enabled = emailInput.isNotBlank() && passwordInput.isNotBlank(),
+                            onClick = {
+                                scope.launch {
+                                    try {
+                                        val user = AuthHelper.signInWithEmail(emailInput, passwordInput)
+                                        signedInEmail = user.email ?: "Signed in"
+                                        passwordInput = ""
+                                        statusMsg = "Signed in as $signedInEmail"
+                                    } catch (e: Exception) {
+                                        statusMsg = e.message ?: "Sign-in failed"
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (hi) "ईमेल से साइन-इन करें" else "Sign in with Email")
+                        }
+                    }
+                }
+            }
         }
         item {
             Card {

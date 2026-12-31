@@ -34,12 +34,19 @@ import androidx.compose.ui.unit.dp
 import `in`.fraudlens.app.data.ApiClientFactory
 import `in`.fraudlens.app.data.AssistantAskDto
 import `in`.fraudlens.app.data.AssistantAskRequest
+import `in`.fraudlens.app.data.AuthHelper
 import `in`.fraudlens.app.data.BreachCheckDto
 import `in`.fraudlens.app.data.BreachCheckRequest
+import `in`.fraudlens.app.data.FamilyAcceptRequest
+import `in`.fraudlens.app.data.FamilyAlertDto
+import `in`.fraudlens.app.data.FamilyConsentRequest
+import `in`.fraudlens.app.data.FamilyInviteRequest
+import `in`.fraudlens.app.data.FamilyLinkDto
 import `in`.fraudlens.app.data.IpCheckDto
 import `in`.fraudlens.app.data.NewsItemDto
 import `in`.fraudlens.app.data.ScanMessageRequest
 import `in`.fraudlens.app.data.ScanResultDto
+import `in`.fraudlens.app.data.VoiceMessageDto
 import `in`.fraudlens.app.ui.theme.HighRiskRed
 import `in`.fraudlens.app.ui.theme.LowRiskGreen
 import `in`.fraudlens.app.ui.theme.MediumRiskAmber
@@ -86,6 +93,15 @@ fun SafetyToolsScreen(apiBaseUrl: String, hi: Boolean) {
     var upiError by remember { mutableStateOf<String?>(null) }
 
     var ttsReady by remember { mutableStateOf(false) }
+
+    // Family Protect & Voice Messages state (requires Firebase sign-in)
+    var familyEmail by remember { mutableStateOf("") }
+    var familyCode by remember { mutableStateOf("") }
+    var familyLinks by remember { mutableStateOf<List<FamilyLinkDto>>(emptyList()) }
+    var familyAlerts by remember { mutableStateOf<List<FamilyAlertDto>>(emptyList()) }
+    var voiceMessages by remember { mutableStateOf<List<VoiceMessageDto>>(emptyList()) }
+    var accountSyncMsg by remember { mutableStateOf<String?>(null) }
+    var accountSyncBusy by remember { mutableStateOf(false) }
     val tts = remember {
         var engine: TextToSpeech? = null
         engine = TextToSpeech(context) { status ->
@@ -288,8 +304,10 @@ fun SafetyToolsScreen(apiBaseUrl: String, hi: Boolean) {
                                 ).joinToString("\n")
                                 scope.launch {
                                     try {
+                                        val auth = AuthHelper.getBearerToken()
                                         val res = ApiClientFactory.create(apiBaseUrl).scanMessage(
-                                            ScanMessageRequest(text = combined, lang = if (hi) "hi" else "en")
+                                            req = ScanMessageRequest(text = combined, lang = if (hi) "hi" else "en"),
+                                            auth = auth,
                                         )
                                         pgResult = res
                                         if (res.total_score >= 70) showGuardModal = true
@@ -432,6 +450,158 @@ fun SafetyToolsScreen(apiBaseUrl: String, hi: Boolean) {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.source_url)))
                     }) {
                         Text(if (hi) "स्रोत खोलें" else "Open Source")
+                    }
+                }
+            }
+        }
+
+        // 7. Family Protect & Encrypted Voice Messages
+        item {
+            Card {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (hi) "7. फ़ैमिली प्रोटेक्ट और वॉइस संदेश" else "7. Family Protect & Voice Messages",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    val signedIn = AuthHelper.currentUser() != null
+                    if (!signedIn) {
+                        Text(
+                            if (hi) "फ़ैमिली प्रोटेक्ट और एन्क्रिप्टेड वॉइस संदेश देखने के लिए Settings में साइन-इन करें।"
+                            else "Sign in via Settings (Google or Email) to manage Family Protect links & encrypted Voice Messages.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Button(
+                            enabled = !accountSyncBusy,
+                            onClick = {
+                                accountSyncBusy = true
+                                accountSyncMsg = null
+                                scope.launch {
+                                    try {
+                                        val auth = AuthHelper.getBearerToken() ?: throw IllegalStateException("Not signed in")
+                                        val api = ApiClientFactory.create(apiBaseUrl)
+                                        familyLinks = api.getFamilyLinks(auth)
+                                        familyAlerts = api.getFamilyAlerts(auth)
+                                        voiceMessages = api.getVoiceMessages(auth)
+                                        accountSyncMsg = "Loaded ${familyLinks.size} link(s), ${familyAlerts.size} alert(s), ${voiceMessages.size} voice msg(s)."
+                                    } catch (e: Exception) {
+                                        accountSyncMsg = e.message ?: "Failed to load account data"
+                                    } finally {
+                                        accountSyncBusy = false
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (accountSyncBusy) "…" else (if (hi) "फ़ैमिली और वॉइस संदेश लोड करें" else "Sync Family & Voice Messages"))
+                        }
+
+                        OutlinedTextField(
+                            value = familyEmail,
+                            onValueChange = { familyEmail = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(if (hi) "परिवार सदस्य का ईमेल" else "Invite family member email") }
+                        )
+                        OutlinedButton(
+                            enabled = familyEmail.isNotBlank() && !accountSyncBusy,
+                            onClick = {
+                                accountSyncBusy = true
+                                scope.launch {
+                                    try {
+                                        val auth = AuthHelper.getBearerToken() ?: throw IllegalStateException("Not signed in")
+                                        val api = ApiClientFactory.create(apiBaseUrl)
+                                        val created = api.inviteFamily(auth, FamilyInviteRequest(familyEmail.trim()))
+                                        familyEmail = ""
+                                        familyLinks = api.getFamilyLinks(auth)
+                                        accountSyncMsg = "Invite created: code ${created.invite_code}"
+                                    } catch (e: Exception) {
+                                        accountSyncMsg = e.message ?: "Invite failed"
+                                    } finally {
+                                        accountSyncBusy = false
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (hi) "निमंत्रण भेजें" else "Send Family Invite")
+                        }
+
+                        OutlinedTextField(
+                            value = familyCode,
+                            onValueChange = { familyCode = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(if (hi) "निमंत्रण कोड स्वीकार करें (FL-...)" else "Accept invite code (FL-...)") }
+                        )
+                        OutlinedButton(
+                            enabled = familyCode.isNotBlank() && !accountSyncBusy,
+                            onClick = {
+                                accountSyncBusy = true
+                                scope.launch {
+                                    try {
+                                        val auth = AuthHelper.getBearerToken() ?: throw IllegalStateException("Not signed in")
+                                        val api = ApiClientFactory.create(apiBaseUrl)
+                                        api.acceptFamily(auth, FamilyAcceptRequest(familyCode.trim(), consent_share_high_risk = true))
+                                        familyCode = ""
+                                        familyLinks = api.getFamilyLinks(auth)
+                                        accountSyncMsg = "Invite accepted."
+                                    } catch (e: Exception) {
+                                        accountSyncMsg = e.message ?: "Accept failed"
+                                    } finally {
+                                        accountSyncBusy = false
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (hi) "कोड स्वीकार करें" else "Accept Family Code")
+                        }
+
+                        accountSyncMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary) }
+
+                        familyLinks.forEach { link ->
+                            Text("• ${link.other_party_label} (${link.status}) · Code: ${link.invite_code}", style = MaterialTheme.typography.bodySmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = {
+                                    scope.launch {
+                                        try {
+                                            val auth = AuthHelper.getBearerToken() ?: return@launch
+                                            val api = ApiClientFactory.create(apiBaseUrl)
+                                            api.toggleFamilyConsent(auth, link.id, FamilyConsentRequest(!link.consent_share_high_risk))
+                                            familyLinks = api.getFamilyLinks(auth)
+                                        } catch (e: Exception) {
+                                            accountSyncMsg = e.message
+                                        }
+                                    }
+                                }) {
+                                    Text(if (link.consent_share_high_risk) "Sharing ON" else "Sharing OFF")
+                                }
+                                OutlinedButton(onClick = {
+                                    scope.launch {
+                                        try {
+                                            val auth = AuthHelper.getBearerToken() ?: return@launch
+                                            val api = ApiClientFactory.create(apiBaseUrl)
+                                            api.deleteFamilyLink(auth, link.id)
+                                            familyLinks = api.getFamilyLinks(auth)
+                                        } catch (e: Exception) {
+                                            accountSyncMsg = e.message
+                                        }
+                                    }
+                                }) {
+                                    Text(if (hi) "हटाएँ" else "Remove")
+                                }
+                            }
+                        }
+
+                        familyAlerts.forEach { al ->
+                            Text("⚠ ${al.member_label}: ${al.scam_type} (${al.risk_score}/100) — ${al.masked_summary}", color = HighRiskRed, style = MaterialTheme.typography.bodySmall)
+                        }
+
+                        voiceMessages.forEach { vm ->
+                            Text("🎙 [${vm.lang}] ${vm.transcript_masked} → ${vm.reply_text}", style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
