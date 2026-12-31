@@ -107,27 +107,6 @@ data class IpCheckDto(
     val checked_at: String,
 )
 
-data class BreachCheckRequest(
-    val email: String,
-)
-
-data class BreachItemDto(
-    val name: String,
-    val breach_date: String?,
-    val data_classes: List<String>,
-    val description: String,
-)
-
-data class BreachCheckDto(
-    val email_masked: String,
-    val source: String,
-    val is_demo: Boolean,
-    val breached: Boolean,
-    val breach_count: Int,
-    val breaches: List<BreachItemDto>,
-    val note: String,
-)
-
 data class FamilyInviteRequest(
     val invitee_email: String,
 )
@@ -199,9 +178,6 @@ interface FraudLensApi {
 
     @GET("network/ip-check")
     suspend fun checkIp(): IpCheckDto
-
-    @POST("breach/check")
-    suspend fun checkBreach(@Body req: BreachCheckRequest): BreachCheckDto
 
     @GET("family/links")
     suspend fun getFamilyLinks(@Header("Authorization") auth: String): List<FamilyLinkDto>

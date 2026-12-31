@@ -35,8 +35,6 @@ import `in`.fraudlens.app.data.ApiClientFactory
 import `in`.fraudlens.app.data.AssistantAskDto
 import `in`.fraudlens.app.data.AssistantAskRequest
 import `in`.fraudlens.app.data.AuthHelper
-import `in`.fraudlens.app.data.BreachCheckDto
-import `in`.fraudlens.app.data.BreachCheckRequest
 import `in`.fraudlens.app.data.FamilyAcceptRequest
 import `in`.fraudlens.app.data.FamilyAlertDto
 import `in`.fraudlens.app.data.FamilyConsentRequest
@@ -51,7 +49,6 @@ import `in`.fraudlens.app.ui.theme.HighRiskRed
 import `in`.fraudlens.app.ui.theme.LowRiskGreen
 import `in`.fraudlens.app.ui.theme.MediumRiskAmber
 import kotlinx.coroutines.launch
-import retrofit2.HttpException
 import java.util.Locale
 
 @Composable
@@ -67,11 +64,6 @@ fun SafetyToolsScreen(apiBaseUrl: String, hi: Boolean) {
     var ipBusy by remember { mutableStateOf(false) }
     var ipResult by remember { mutableStateOf<IpCheckDto?>(null) }
     var ipError by remember { mutableStateOf<String?>(null) }
-
-    var breachEmail by remember { mutableStateOf("") }
-    var breachBusy by remember { mutableStateOf(false) }
-    var breachResult by remember { mutableStateOf<BreachCheckDto?>(null) }
-    var breachNote by remember { mutableStateOf<String?>(null) }
 
     var newsBusy by remember { mutableStateOf(false) }
     var newsItems by remember { mutableStateOf<List<NewsItemDto>>(emptyList()) }
@@ -134,8 +126,8 @@ fun SafetyToolsScreen(apiBaseUrl: String, hi: Boolean) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                if (hi) "AI सुरक्षा सलाह, IP जाँच, डेटा ब्रीच जाँच और ताज़ा साइबर फ्रॉड समाचार।"
-                else "AI safety guidance, IP safety check, data breach check, and real Indian cyber-fraud news.",
+                if (hi) "AI सुरक्षा सलाह, IP जाँच, पेमेंट गार्ड और ताज़ा साइबर फ्रॉड समाचार।"
+                else "AI safety guidance, IP safety check, payment guard, and real Indian cyber-fraud news.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -215,61 +207,11 @@ fun SafetyToolsScreen(apiBaseUrl: String, hi: Boolean) {
             }
         }
 
-        // 3. Data Breach Check (honest 503 if HIBP_API_KEY is not configured)
+        // 3. Payment Guard (pause before paying)
         item {
             Card {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (hi) "3. डेटा ब्रीच जाँच (ईमेल)" else "3. Data Breach Check (Email)", fontWeight = FontWeight.SemiBold)
-                    OutlinedTextField(
-                        value = breachEmail,
-                        onValueChange = { breachEmail = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text(if (hi) "ईमेल पता" else "Email address") }
-                    )
-                    OutlinedButton(
-                        enabled = breachEmail.isNotBlank() && !breachBusy,
-                        onClick = {
-                            breachBusy = true
-                            breachNote = null
-                            breachResult = null
-                            scope.launch {
-                                try {
-                                    breachResult = ApiClientFactory.create(apiBaseUrl).checkBreach(
-                                        BreachCheckRequest(email = breachEmail.trim())
-                                    )
-                                } catch (e: HttpException) {
-                                    breachNote = if (e.code() == 503) {
-                                        if (hi) "डेटा ब्रीच सेवा (HIBP_API_KEY) सर्वर पर कॉन्फ़िगर नहीं है — कोई नकली परिणाम नहीं दिखाया गया।"
-                                        else "Breach check service (HIBP_API_KEY) is not configured on this server (HTTP 503 — no fake data)."
-                                    } else {
-                                        "HTTP ${e.code()}: ${e.message()}"
-                                    }
-                                } catch (e: Exception) {
-                                    breachNote = e.message ?: "Breach check failed"
-                                } finally {
-                                    breachBusy = false
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (breachBusy) (if (hi) "जाँच जारी…" else "Checking…") else (if (hi) "ब्रीच जाँचें" else "Check Email Breach"))
-                    }
-                    breachNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    breachResult?.let { br ->
-                        Text("${br.email_masked}: ${if (br.breached) "${br.breach_count} breach(es)" else "No breaches found"}", fontWeight = FontWeight.Medium)
-                        Text(br.note, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-        }
-
-        // 4. Payment Guard (pause before paying)
-        item {
-            Card {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (hi) "4. पेमेंट गार्ड (भुगतान से पहले जाँच)" else "4. Payment Guard (Pause Before Paying)", fontWeight = FontWeight.SemiBold)
+                    Text(if (hi) "3. पेमेंट गार्ड (भुगतान से पहले जाँच)" else "3. Payment Guard (Pause Before Paying)", fontWeight = FontWeight.SemiBold)
                     OutlinedTextField(
                         value = pgPayee,
                         onValueChange = { pgPayee = it },
@@ -350,11 +292,11 @@ fun SafetyToolsScreen(apiBaseUrl: String, hi: Boolean) {
             }
         }
 
-        // 5. UPI Payee Check (QR / URI parser)
+        // 4. UPI Payee Check (QR / URI parser)
         item {
             Card {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (hi) "5. UPI QR / लिंक प्राप्तकर्ता जाँच" else "5. UPI Payee Check (QR / Link Parser)", fontWeight = FontWeight.SemiBold)
+                    Text(if (hi) "4. UPI QR / लिंक प्राप्तकर्ता जाँच" else "4. UPI Payee Check (QR / Link Parser)", fontWeight = FontWeight.SemiBold)
                     OutlinedTextField(
                         value = upiRaw,
                         onValueChange = { upiRaw = it },
@@ -410,12 +352,12 @@ fun SafetyToolsScreen(apiBaseUrl: String, hi: Boolean) {
             }
         }
 
-        // 6. Cyber-Fraud News
+        // 5. Cyber-Fraud News
         item {
             Card {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(if (hi) "6. साइबर-फ्रॉड समाचार" else "6. Cyber-Fraud News", fontWeight = FontWeight.SemiBold)
+                        Text(if (hi) "5. साइबर-फ्रॉड समाचार" else "5. Cyber-Fraud News", fontWeight = FontWeight.SemiBold)
                         OutlinedButton(
                             enabled = !newsBusy,
                             onClick = {
@@ -455,12 +397,12 @@ fun SafetyToolsScreen(apiBaseUrl: String, hi: Boolean) {
             }
         }
 
-        // 7. Family Protect & Encrypted Voice Messages
+        // 6. Family Protect & Encrypted Voice Messages
         item {
             Card {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        if (hi) "7. फ़ैमिली प्रोटेक्ट और वॉइस संदेश" else "7. Family Protect & Voice Messages",
+                        if (hi) "6. फ़ैमिली प्रोटेक्ट और वॉइस संदेश" else "6. Family Protect & Voice Messages",
                         fontWeight = FontWeight.SemiBold
                     )
                     val signedIn = AuthHelper.currentUser() != null
