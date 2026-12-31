@@ -168,11 +168,6 @@ export default function FamilyPage() {
       <PageHeader
         eyebrow={hi ? "सहमति-आधारित सुरक्षा" : "Family Protect"}
         title={hi ? "परिवार को सुरक्षित रखें" : "Protect family members together"}
-        subtitle={
-          hi
-            ? "किसी परिजन को आमंत्रित करें — उन्हें स्वीकार कर सहमति देनी होगी। जब उनकी कोई जाँच उच्च जोखिम निकलेगी, तो केवल मास्क किया गया अलर्ट यहाँ दिखेगा।"
-            : "Invite a family member. They must accept and consent before any high-risk scan sends you a masked in-app alert. Either side can remove the link anytime."
-        }
       />
 
       {!user ? (

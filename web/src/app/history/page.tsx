@@ -43,11 +43,6 @@ export default function HistoryPage() {
       <PageHeader
         eyebrow={hi ? "आपकी पिछली जाँचें" : "Your Past Checks"}
         title={hi ? "स्कैन इतिहास" : "History"}
-        subtitle={
-          hi
-            ? "केवल मास्क किए गए सारांश और परिणाम यहाँ सहेजे जाते हैं — पूरा ईमेल या निजी नंबर कभी नहीं।"
-            : "Only masked summaries, risk scores, and reasons are saved — never full emails or sensitive numbers."
-        }
       />
 
       {!user ? (
