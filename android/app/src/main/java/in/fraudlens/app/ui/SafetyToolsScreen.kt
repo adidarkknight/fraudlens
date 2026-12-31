@@ -2,6 +2,7 @@ package `in`.fraudlens.app.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,13 +11,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,10 +38,14 @@ import `in`.fraudlens.app.data.BreachCheckDto
 import `in`.fraudlens.app.data.BreachCheckRequest
 import `in`.fraudlens.app.data.IpCheckDto
 import `in`.fraudlens.app.data.NewsItemDto
+import `in`.fraudlens.app.data.ScanMessageRequest
+import `in`.fraudlens.app.data.ScanResultDto
 import `in`.fraudlens.app.ui.theme.HighRiskRed
 import `in`.fraudlens.app.ui.theme.LowRiskGreen
+import `in`.fraudlens.app.ui.theme.MediumRiskAmber
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
+import java.util.Locale
 
 @Composable
 fun SafetyToolsScreen(apiBaseUrl: String, hi: Boolean) {
@@ -60,6 +69,43 @@ fun SafetyToolsScreen(apiBaseUrl: String, hi: Boolean) {
     var newsBusy by remember { mutableStateOf(false) }
     var newsItems by remember { mutableStateOf<List<NewsItemDto>>(emptyList()) }
     var newsError by remember { mutableStateOf<String?>(null) }
+
+    // Payment Guard state
+    var pgPayee by remember { mutableStateOf("") }
+    var pgAmount by remember { mutableStateOf("") }
+    var pgNote by remember { mutableStateOf("") }
+    var pgBusy by remember { mutableStateOf(false) }
+    var pgResult by remember { mutableStateOf<ScanResultDto?>(null) }
+    var pgError by remember { mutableStateOf<String?>(null) }
+    var showGuardModal by remember { mutableStateOf(false) }
+    var pgDecision by remember { mutableStateOf<String?>(null) }
+
+    // UPI Payee Check state
+    var upiRaw by remember { mutableStateOf("") }
+    var upiParsed by remember { mutableStateOf<Map<String, String>?>(null) }
+    var upiError by remember { mutableStateOf<String?>(null) }
+
+    var ttsReady by remember { mutableStateOf(false) }
+    val tts = remember {
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                engine?.language = if (hi) Locale("hi", "IN") else Locale("en", "IN")
+                ttsReady = true
+            }
+        }
+        engine
+    }
+    DisposableEffect(Unit) {
+        onDispose { tts.shutdown() }
+    }
+
+    fun speakOut(msg: String) {
+        if (ttsReady) {
+            tts.language = if (hi) Locale("hi", "IN") else Locale("en", "IN")
+            tts.speak(msg, TextToSpeech.QUEUE_FLUSH, null, "fraudlens_tts")
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -203,12 +249,155 @@ fun SafetyToolsScreen(apiBaseUrl: String, hi: Boolean) {
             }
         }
 
-        // 4. Cyber-Fraud News
+        // 4. Payment Guard (pause before paying)
+        item {
+            Card {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (hi) "4. पेमेंट गार्ड (भुगतान से पहले जाँच)" else "4. Payment Guard (Pause Before Paying)", fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(
+                        value = pgPayee,
+                        onValueChange = { pgPayee = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text(if (hi) "प्राप्तकर्ता नाम या UPI ID" else "Payee name or UPI ID") }
+                    )
+                    OutlinedTextField(
+                        value = pgAmount,
+                        onValueChange = { pgAmount = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text(if (hi) "राशि (₹, वैकल्पिक)" else "Amount (₹, optional)") }
+                    )
+                    OutlinedTextField(
+                        value = pgNote,
+                        onValueChange = { pgNote = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(if (hi) "संदेश / कारण (वैकल्पिक)" else "Message / reason (optional)") }
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            enabled = pgPayee.isNotBlank() && !pgBusy,
+                            onClick = {
+                                pgBusy = true
+                                pgError = null
+                                pgDecision = null
+                                val combined = listOfNotNull(
+                                    "Payment check to payee: ${pgPayee.trim()}",
+                                    pgAmount.trim().takeIf { it.isNotEmpty() }?.let { "Amount: ₹$it" },
+                                    pgNote.trim().takeIf { it.isNotEmpty() }?.let { "Message/note: $it" },
+                                ).joinToString("\n")
+                                scope.launch {
+                                    try {
+                                        val res = ApiClientFactory.create(apiBaseUrl).scanMessage(
+                                            ScanMessageRequest(text = combined, lang = if (hi) "hi" else "en")
+                                        )
+                                        pgResult = res
+                                        if (res.total_score >= 70) showGuardModal = true
+                                    } catch (e: Exception) {
+                                        pgError = e.message ?: "Payment check failed"
+                                    } finally {
+                                        pgBusy = false
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(if (pgBusy) "…" else (if (hi) "जोखिम जाँचें" else "Check Risk"))
+                        }
+                        OutlinedButton(
+                            enabled = pgPayee.isNotBlank(),
+                            onClick = {
+                                val amtPart = pgAmount.trim().takeIf { it.isNotEmpty() }?.let { ", rupees $it" } ?: ""
+                                speakOut(
+                                    if (hi) "आप ${pgPayee.trim()} को भुगतान करने वाले हैं। नाम और UPI ID दोबारा जाँच लें।"
+                                    else "You are about to pay ${pgPayee.trim()}$amtPart. Confirm the payee name and UPI ID."
+                                )
+                            }
+                        ) {
+                            Text(if (hi) "सुनें" else "Speak")
+                        }
+                    }
+                    pgError?.let { Text(it, color = HighRiskRed, style = MaterialTheme.typography.bodySmall) }
+                    pgResult?.let { res ->
+                        val color = when (res.level.lowercase()) {
+                            "high" -> HighRiskRed
+                            "medium" -> MediumRiskAmber
+                            else -> LowRiskGreen
+                        }
+                        Text("${res.level.uppercase()} · ${res.total_score}/100 (${res.scam_type})", color = color, fontWeight = FontWeight.Bold)
+                        Text(if (hi) res.action_hi else res.action_en, style = MaterialTheme.typography.bodySmall)
+                    }
+                    pgDecision?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary) }
+                }
+            }
+        }
+
+        // 5. UPI Payee Check (QR / URI parser)
+        item {
+            Card {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (hi) "5. UPI QR / लिंक प्राप्तकर्ता जाँच" else "5. UPI Payee Check (QR / Link Parser)", fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(
+                        value = upiRaw,
+                        onValueChange = { upiRaw = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("upi://pay?pa=...&pn=...") }
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            enabled = upiRaw.isNotBlank(),
+                            onClick = {
+                                upiError = null
+                                upiParsed = null
+                                val trimmed = upiRaw.trim()
+                                if (!trimmed.lowercase().startsWith("upi://pay")) {
+                                    upiError = if (hi) "मान्य upi://pay लिंक पेस्ट करें।" else "Paste a valid upi://pay link."
+                                } else {
+                                    val uri = Uri.parse(trimmed)
+                                    val pa = uri.getQueryParameter("pa")?.trim().orEmpty()
+                                    val pn = uri.getQueryParameter("pn")?.trim().orEmpty()
+                                    if (pa.isEmpty() && pn.isEmpty()) {
+                                        upiError = if (hi) "UPI ID या नाम नहीं मिला।" else "No payee ID or name found in URI."
+                                    } else {
+                                        val map = mapOf(
+                                            "pa" to (pa.ifEmpty { "Not listed" }),
+                                            "pn" to (pn.ifEmpty { "No payee name" }),
+                                            "am" to (uri.getQueryParameter("am")?.trim() ?: "Not fixed"),
+                                            "tn" to (uri.getQueryParameter("tn")?.trim() ?: "None"),
+                                        )
+                                        upiParsed = map
+                                        speakOut(
+                                            if (hi) "QR में नाम ${map["pn"]}, UPI आईडी ${map["pa"]}। PIN डालने से पहले अपने UPI ऐप में नाम मिलाएँ।"
+                                            else "Payee ${map["pn"]}, UPI ID ${map["pa"]}. Match this name in your UPI app before entering your PIN."
+                                        )
+                                    }
+                                }
+                            }
+                        ) {
+                            Text(if (hi) "जाँचें और सुनें" else "Inspect & Speak")
+                        }
+                    }
+                    upiError?.let { Text(it, color = HighRiskRed, style = MaterialTheme.typography.bodySmall) }
+                    upiParsed?.let { info ->
+                        Text("Payee: ${info["pn"]} · UPI ID: ${info["pa"]}", fontWeight = FontWeight.Medium)
+                        Text("Amount: ${info["am"]} · Note: ${info["tn"]}", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            if (hi) "चेतावनी: QR का नाम सत्यापित नहीं होता। PIN डालने से पहले अपने UPI ऐप में नाम मिलाएँ।"
+                            else "Warning: QR payee name is unverified. Always match the name shown in your UPI app before entering PIN.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MediumRiskAmber
+                        )
+                    }
+                }
+            }
+        }
+
+        // 6. Cyber-Fraud News
         item {
             Card {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(if (hi) "4. साइबर-फ्रॉड समाचार" else "4. Cyber-Fraud News", fontWeight = FontWeight.SemiBold)
+                        Text(if (hi) "6. साइबर-फ्रॉड समाचार" else "6. Cyber-Fraud News", fontWeight = FontWeight.SemiBold)
                         OutlinedButton(
                             enabled = !newsBusy,
                             onClick = {
@@ -247,5 +436,39 @@ fun SafetyToolsScreen(apiBaseUrl: String, hi: Boolean) {
                 }
             }
         }
+    }
+
+    if (showGuardModal) {
+        AlertDialog(
+            onDismissRequest = { showGuardModal = false },
+            title = { Text(if (hi) "उच्च जोखिम भुगतान चेतावनी" else "High-Risk Payment Pause") },
+            text = {
+                Text(
+                    if (hi)
+                        "1. क्या आप इस प्राप्तकर्ता को व्यक्तिगत रूप से जानते हैं?\n2. क्या कोई रिफंड/कैशबैक के लिए भुगतान करने को कह रहा है?\n3. क्या कोई कॉल पर जल्दी करने का दबाव डाल रहा है?"
+                    else
+                        "Pause before entering your PIN:\n1. Do you personally know this payee?\n2. Is someone promising a refund/cashback if you pay?\n3. Is someone rushing you on a call?"
+                )
+            },
+            confirmButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = HighRiskRed),
+                    onClick = {
+                        showGuardModal = false
+                        pgDecision = if (hi) "भुगतान रोका गया (सुरक्षित निर्णय)।" else "Payment cancelled (safe choice)."
+                    }
+                ) {
+                    Text(if (hi) "भुगतान रोकें" else "Cancel Payment")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showGuardModal = false
+                    pgDecision = if (hi) "चेतावनी के साथ आगे बढ़े।" else "Proceeded despite high-risk warning."
+                }) {
+                    Text(if (hi) "फिर भी आगे बढ़ें" else "Proceed anyway")
+                }
+            }
+        )
     }
 }
