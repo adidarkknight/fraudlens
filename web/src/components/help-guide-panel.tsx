@@ -39,26 +39,26 @@ const HELP_STEPS: HelpStep[] = [
     ctaHi: "स्कैन खोलें",
   },
   {
-    titleEn: "2. Payee Name Announcer (UPI QR)",
-    titleHi: "2. QR नाम अनाउंसर",
+    titleEn: "2. Payment Guard & QR Announcer",
+    titleHi: "2. पेमेंट गार्ड और QR अनाउंसर",
     captionEn:
-      "Scan or upload a UPI QR code to see and hear the payee name, UPI ID, and amount. Remember: QR names are unverified, so always match the name inside your UPI app before entering your PIN.",
+      "Scan or upload a UPI QR to see and hear the payee name, UPI ID, and amount. When payment risk hits 70 percent or higher, Payment Guard asks three yes or no safety questions and requests biometric verification. Remember: QR names are unverified.",
     captionHi:
-      "UPI QR स्कैन या अपलोड करें और प्राप्तकर्ता का नाम, UPI ID और राशि सुनें। ध्यान दें: QR नाम असत्यापित होता है — PIN डालने से पहले अपने UPI ऐप में मिलान करें।",
-    href: "/payee-check",
-    ctaEn: "Open QR Announcer",
-    ctaHi: "QR अनाउंसर खोलें",
-  },
-  {
-    titleEn: "3. Payment Guard (70%+ check)",
-    titleHi: "3. पेमेंट गार्ड (70%+ जाँच)",
-    captionEn:
-      "Before sending money, check the payment context in Payment Guard. When risk reaches 70 percent or higher, you will answer three yes or no safety questions and be asked for device biometric verification if supported.",
-    captionHi:
-      "भुगतान से पहले पेमेंट गार्ड में जाँच करें। जब जोखिम 70 प्रतिशत या उससे अधिक होता है, तो तीन हाँ या नहीं सवाल पूछे जाते हैं और बायोमेट्रिक पुष्टि माँगी जाती है।",
+      "UPI QR स्कैन या अपलोड करें और नाम, UPI ID व राशि सुनें। जोखिम 70 प्रतिशत या अधिक होने पर तीन हाँ/नहीं सवाल और बायोमेट्रिक पुष्टि माँगी जाती है। QR नाम असत्यापित होता है।",
     href: "/payment-guard",
     ctaEn: "Open Payment Guard",
     ctaHi: "पेमेंट गार्ड खोलें",
+  },
+  {
+    titleEn: "3. Call Flags",
+    titleHi: "3. कॉल फ़्लैग",
+    captionEn:
+      "Look up unfamiliar phone numbers against reported scam patterns and community reports before calling back. FraudLens never records call audio or claims live caller location.",
+    captionHi:
+      "वापस कॉल करने से पहले अनजान नंबर की रिपोर्ट और पैटर्न जाँचें। FraudLens कॉल ऑडियो रिकॉर्ड नहीं करता और न ही लाइव लोकेशन का दावा करता है।",
+    href: "/call-flags",
+    ctaEn: "Open Call Flags",
+    ctaHi: "कॉल फ़्लैग खोलें",
   },
   {
     titleEn: "4. Learn & Risk Profile",

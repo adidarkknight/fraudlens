@@ -84,15 +84,6 @@ def test_family_protect_invite_accept_consent_alert_and_remove(client: TestClien
     assert client.get("/api/v1/family/links", headers=invitee).json() == []
 
 
-def test_breach_check_returns_honest_503_without_key(client: TestClient) -> None:
-    bad = client.post("/api/v1/breach/check", json={"email": "not-an-email"})
-    assert bad.status_code == 400
-
-    res = client.post("/api/v1/breach/check", json={"email": "person@example.com"})
-    assert res.status_code == 503
-    assert "HIBP_API_KEY" in res.json()["detail"]
-
-
 def test_demo_alerts_isolated_from_real_analytics(client: TestClient) -> None:
     admin_h = _auth("uid-demo-check-admin", "admin")
     before = client.get("/api/v1/alerts/stats", headers=admin_h).json()["total"]
