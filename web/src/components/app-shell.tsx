@@ -61,16 +61,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {hi ? "डेस्कटॉप पर लौटें" : "Back to desktop"}
               </button>
             </div>
-            <div className="relative h-[780px] w-[414px] rounded-[42px] border-[10px] border-neutral-800 bg-black p-[2px] shadow-2xl ring-1 ring-border-strong">
+            <div className="flex h-[812px] w-[410px] flex-col overflow-hidden rounded-[44px] border-[10px] border-neutral-800 bg-neutral-950 shadow-2xl ring-1 ring-border-strong">
               <div
                 aria-hidden="true"
-                className="absolute left-1/2 top-2.5 z-10 h-5 w-24 -translate-x-1/2 rounded-full bg-neutral-900"
-              />
+                className="flex h-7 shrink-0 items-center justify-center bg-neutral-950"
+              >
+                <span className="h-4 w-24 rounded-full bg-black ring-1 ring-neutral-800" />
+              </div>
               <iframe
                 key={iframeSrc}
                 src={iframeSrc}
                 title={hi ? "FraudLens मोबाइल दृश्य" : "FraudLens mobile view"}
-                className="h-full w-[390px] rounded-[30px] bg-bg"
+                className="w-[390px] flex-1 border-0 bg-bg"
               />
             </div>
           </div>
