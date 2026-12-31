@@ -81,11 +81,6 @@ function ScanWorkspace() {
       <PageHeader
         eyebrow={hi ? "स्कैन केंद्र" : "Scan Center"}
         title={hi ? "संदेश, लिंक या ईमेल की जाँच करें" : "Check a message, link, or email"}
-        subtitle={
-          hi
-            ? "OTP, कार्ड, खाता, आधार और PAN जैसे संवेदनशील नंबर जाँच से पहले छिपाए जाते हैं। कोई भी जाँच पूरी सुरक्षा की गारंटी नहीं दे सकती।"
-            : "Sensitive values like OTPs, cards, accounts, Aadhaar, and PAN are masked before analysis. No check can guarantee safety."
-        }
       />
 
       {/* Mode Switch */}
@@ -167,9 +162,6 @@ function ScanWorkspace() {
                   {busy ? (hi ? "जाँच जारी…" : "Checking…") : hi ? "अभी जाँचें" : "Check now"}
                 </span>
               </button>
-              <p className="text-xs text-fg-muted">
-                {hi ? "संदिग्ध लिंक आपके डिवाइस पर नहीं खोले जाते।" : "Suspicious links are never opened on your device."}
-              </p>
             </div>
           </form>
 
