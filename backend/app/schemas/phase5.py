@@ -50,6 +50,11 @@ class IncidentReportIn(BaseModel):
     evidence_refs: list[str] = Field(default_factory=list, max_length=10)
 
 
+class IncidentReportStatusIn(BaseModel):
+    status: Literal["draft", "bank_called", "called_1930", "filed_portal", "closed"]
+    ack_number: Optional[str] = Field(default=None, max_length=64)
+
+
 class IncidentReportOut(BaseModel):
     id: str
     incident_time: datetime
@@ -57,6 +62,8 @@ class IncidentReportOut(BaseModel):
     suspect_numbers: list[str]
     suspect_links: list[str]
     evidence_refs: list[str]
+    status: str = "draft"
+    ack_number: Optional[str] = None
     pdf_url: str
     official_portal: str = "https://cybercrime.gov.in"
     disclaimer: str = "Generated PDF is NOT submitted to the government automatically."

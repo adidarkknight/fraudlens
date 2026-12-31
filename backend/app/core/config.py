@@ -48,8 +48,9 @@ class Settings(BaseSettings):
     google_oauth_client_secret: str = ""
     google_oauth_redirect_uri: str = "http://localhost:8000/api/v1/gmail/connect/callback"
 
-    # Phase 5: News
+    # Phase 5: News & Breach Check
     news_api_key: str = ""
+    hibp_api_key: str = ""
 
     @field_validator("app_env")
     @classmethod
@@ -90,6 +91,10 @@ class Settings(BaseSettings):
             self.google_oauth_client_id.strip()
             and self.google_oauth_client_secret.strip()
         )
+
+    @property
+    def hibp_configured(self) -> bool:
+        return bool(self.hibp_api_key.strip())
 
 
 @lru_cache(maxsize=1)

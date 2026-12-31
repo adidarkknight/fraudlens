@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
+  ClipboardCheck,
   Download,
   ExternalLink,
   FileText,
   PhoneCall,
+  Save,
   ShieldAlert,
 } from "lucide-react";
 import { useAuth, useLang } from "@/components/providers";
@@ -29,6 +31,107 @@ export default function ReportPage() {
   const [sosMsg, setSosMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
+
+  // Interactive evidence checklist persisted locally
+  const EVIDENCE_ITEMS = [
+    { id: "sms", en: "Screenshots of scam SMS / WhatsApp / email", hi: "स्कैम SMS / WhatsApp / ईमेल के स्क्रीनशॉट" },
+    { id: "utr", en: "Bank debit SMS & UPI UTR / transaction ID", hi: "बैंक डेबिट SMS और UPI UTR / ट्रांज़ैक्शन ID" },
+    { id: "calls", en: "Call log showing suspect phone number & time", hi: "संदिग्ध नंबर व समय का कॉल लॉग" },
+    { id: "links", en: "URLs / QR screenshot (without opening them)", hi: "लिंक / QR स्क्रीनशॉट (बिना खोले)" },
+    { id: "bank", en: "Bank account/card freeze complaint reference", hi: "बैंक खाता/कार्ड ब्लॉक शिकायत नंबर" },
+  ];
+  const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  const [savedReports, setSavedReports] = useState<
+    { id: string; incident_time: string; amount_inr: number | null; status: string; ack_number: string | null; created_at: string }[]
+  >([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("fraudlens-evidence-checklist");
+      if (raw) setCheckedIds(JSON.parse(raw) as string[]);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleEvidence = (id: string) => {
+    setCheckedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      localStorage.setItem("fraudlens-evidence-checklist", JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const loadSavedReports = useCallback(async () => {
+    if (!user) {
+      setSavedReports([]);
+      return;
+    }
+    const token = await getIdToken();
+    if (!token) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/reports/incident`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) setSavedReports((await res.json()) as { id: string; incident_time: string; amount_inr: number | null; status: string; ack_number: string | null; created_at: string }[]);
+    } catch {
+      // ignore
+    }
+  }, [user, getIdToken]);
+
+  useEffect(() => {
+    void loadSavedReports();
+  }, [loadSavedReports]);
+
+  const handleSaveTrackingReport = async () => {
+    const token = await getIdToken();
+    if (!token) {
+      setError(hi ? "रिपोर्ट सहेजने और ट्रैक करने के लिए पहले साइन इन करें।" : "Sign in first to save and track this report.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setDoneMsg(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/reports/incident`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          incident_time: new Date(incidentTime).toISOString(),
+          amount_inr: amount ? Number(amount) : null,
+          txn_id: txnId.trim() || null,
+          suspect_numbers: parsedNumbers,
+          suspect_links: parsedLinks,
+          evidence_refs: evidence
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
+          notes: notes.trim() || null,
+        }),
+      });
+      if (!res.ok) throw new Error("Failed");
+      setDoneMsg(hi ? "रिपोर्ट ट्रैकर में सहेजी गई।" : "Saved to your report tracker below.");
+      await loadSavedReports();
+    } catch {
+      setError(hi ? "रिपोर्ट सहेजी नहीं जा सकी।" : "Could not save report right now.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUpdateReportStatus = async (reportId: string, status: string, ackNumber?: string) => {
+    const token = await getIdToken();
+    if (!token) return;
+    const res = await fetch(`${API_BASE_URL}/reports/incident/${reportId}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ status, ack_number: ackNumber }),
+    });
+    if (res.ok) {
+      const updated = (await res.json()) as { id: string; incident_time: string; amount_inr: number | null; status: string; ack_number: string | null; created_at: string };
+      setSavedReports((prev) => prev.map((r) => (r.id === reportId ? updated : r)));
+    }
+  };
 
   const completeness = useMemo(() => {
     const checks = [
@@ -274,22 +377,33 @@ export default function ReportPage() {
             </label>
           </div>
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="fl-focus-ring inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>
-              {busy
-                ? hi
-                  ? "PDF तैयार हो रहा है…"
-                  : "Generating dossier…"
-                : hi
-                ? "फ़ॉर्मेट किया गया PDF डाउनलोड करें"
-                : "Download formatted PDF dossier"}
-            </span>
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="submit"
+              disabled={busy}
+              className="fl-focus-ring inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {busy
+                  ? hi
+                    ? "PDF तैयार हो रहा है…"
+                    : "Generating dossier…"
+                  : hi
+                  ? "PDF डाउनलोड करें"
+                  : "Download PDF dossier"}
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleSaveTrackingReport()}
+              className="fl-focus-ring inline-flex h-12 items-center justify-center gap-2 rounded-full border border-border-strong bg-surface-tint px-5 text-sm font-semibold text-primary hover:bg-primary hover:text-primary-fg disabled:opacity-50"
+            >
+              <Save className="h-4 w-4" aria-hidden="true" />
+              <span>{hi ? "ट्रैक करने हेतु सहेजें" : "Save & track"}</span>
+            </button>
+          </div>
 
           {error ? <p className="text-xs text-red-400">{error}</p> : null}
           {doneMsg ? <p className="text-xs font-medium text-primary">{doneMsg}</p> : null}
@@ -359,6 +473,31 @@ export default function ReportPage() {
           </div>
 
           <div className="fl-card space-y-2.5 p-5">
+            <h3 className="flex items-center gap-2 font-heading text-sm font-semibold text-fg">
+              <ClipboardCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>{hi ? "सबूत चेकलिस्ट" : "Evidence checklist"}</span>
+            </h3>
+            <div className="space-y-2">
+              {EVIDENCE_ITEMS.map((item) => {
+                const checked = checkedIds.includes(item.id);
+                return (
+                  <label key={item.id} className="flex cursor-pointer items-start gap-2.5 text-xs text-fg-muted">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleEvidence(item.id)}
+                      className="mt-0.5"
+                    />
+                    <span className={checked ? "line-through opacity-70" : "text-fg"}>
+                      {hi ? item.hi : item.en}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="fl-card space-y-2.5 p-5">
             <h3 className="font-heading text-sm font-semibold text-fg">{t.reportSos.checklistTitle}</h3>
             <ul className="space-y-2 text-xs text-fg-muted">
               {t.reportSos.checklist.map((item) => (
@@ -371,6 +510,73 @@ export default function ReportPage() {
           </div>
         </aside>
       </div>
+
+      {/* Saved Report Tracking Table */}
+      <section className="fl-card space-y-4 p-6">
+        <div>
+          <h2 className="font-heading text-base font-semibold text-fg">
+            {hi ? "मेरी रिपोर्ट ट्रैकिंग" : "Track your saved reports"}
+          </h2>
+          <p className="text-xs text-fg-muted">
+            {hi
+              ? "cybercrime.gov.in पर शिकायत के बाद मिला acknowledgement नंबर यहाँ दर्ज करें।"
+              : "Record your personal progress and store the official acknowledgement number from cybercrime.gov.in."}
+          </p>
+        </div>
+
+        {!user ? (
+          <p className="text-xs text-fg-muted">
+            {hi ? "रिपोर्ट ट्रैक करने के लिए साइन इन करें।" : "Sign in to save and track incident reports."}
+          </p>
+        ) : savedReports.length === 0 ? (
+          <p className="text-xs text-fg-muted">
+            {hi ? "अभी कोई सहेजी गई रिपोर्ट नहीं है।" : "No saved reports yet. Fill out the form above and click Save & track."}
+          </p>
+        ) : (
+          <div className="divide-y divide-border">
+            {savedReports.map((r) => (
+              <div key={r.id} className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-0.5 text-xs">
+                  <p className="font-semibold text-fg">
+                    {r.amount_inr !== null ? `₹${r.amount_inr.toLocaleString("en-IN")}` : hi ? "राशि दर्ज नहीं" : "Amount not set"}{" "}
+                    <span className="font-normal text-fg-muted">
+                      · {new Date(r.created_at).toLocaleDateString("en-IN")}
+                    </span>
+                  </p>
+                  <p className="font-mono text-[11px] text-fg-muted">
+                    {hi ? "रफ़ ID:" : "Ref:"} {r.id.slice(0, 8).toUpperCase()}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    defaultValue={r.ack_number ?? ""}
+                    placeholder={hi ? "Ack / शिकायत नंबर" : "Portal Ack #"}
+                    onBlur={(e) => {
+                      if (e.target.value !== (r.ack_number ?? "")) {
+                        void handleUpdateReportStatus(r.id, r.status, e.target.value);
+                      }
+                    }}
+                    className="fl-focus-ring h-9 w-40 rounded-lg border border-border bg-bg px-2.5 text-xs text-fg"
+                  />
+                  <select
+                    value={r.status}
+                    onChange={(e) => void handleUpdateReportStatus(r.id, e.target.value, r.ack_number ?? undefined)}
+                    className="fl-focus-ring h-9 rounded-lg border border-border bg-bg px-2.5 text-xs text-fg"
+                  >
+                    <option value="draft">{hi ? "ड्राफ़्ट" : "Draft"}</option>
+                    <option value="bank_called">{hi ? "बैंक को बताया" : "Bank contacted"}</option>
+                    <option value="called_1930">{hi ? "1930 पर कॉल किया" : "Called 1930"}</option>
+                    <option value="filed_portal">{hi ? "पोर्टल पर दर्ज" : "Filed on portal"}</option>
+                    <option value="closed">{hi ? "बंद" : "Closed"}</option>
+                  </select>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

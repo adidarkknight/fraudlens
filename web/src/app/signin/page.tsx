@@ -350,7 +350,7 @@ function SignInInner() {
         <section className="fl-card overflow-hidden">
           {!inOtpStep ? (
             <>
-              {/* Clean Quick Heal-inspired Tabs */}
+              {/* Sign-in Mode Tabs */}
               <div className="grid grid-cols-2 border-b border-border bg-surface-elevated sm:grid-cols-4">
                 {tabs.map((item) => {
                   const Icon = item.icon;

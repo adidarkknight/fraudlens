@@ -176,7 +176,7 @@ export default function ResourcesPage() {
         </div>
       </section>
 
-      {/* Clean FAQ Accordion (inspired by Quick Heal screenshot) */}
+      {/* FAQ Accordion */}
       <section className="space-y-4">
         <h2 className="font-heading text-xl font-bold text-fg">
           {hi ? "अक्सर पूछे जाने वाले प्रश्न" : "Frequently Asked Questions"}

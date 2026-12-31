@@ -248,6 +248,8 @@ class IncidentReport(Base):
     suspect_links: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
     notes_masked: Mapped[Optional[str]] = mapped_column(Text)
     evidence_refs: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="draft", nullable=False)
+    ack_number: Mapped[Optional[str]] = mapped_column(String(64))
     pdf_generated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
@@ -352,3 +354,47 @@ class FcmToken(Base):
     token_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
     platform: Mapped[str] = mapped_column(String(20), default="android", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+# Supporting: Family Protect Links (consent-based high-risk alerts between family members)
+class FamilyLink(Base):
+    __tablename__ = "family_links"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    inviter_user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    inviter_label: Mapped[str] = mapped_column(String(120), default="Family member", nullable=False)
+    invitee_user_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    invitee_email_masked: Mapped[str] = mapped_column(String(255), nullable=False)
+    invitee_email_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    invite_code: Mapped[str] = mapped_column(String(16), unique=True, nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)  # pending | accepted | removed
+    consent_share_high_risk: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    accepted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+
+# Supporting: Family Protect Alerts (consented masked high-risk notifications only)
+class FamilyAlert(Base):
+    __tablename__ = "family_alerts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    family_link_id: Mapped[str] = mapped_column(String(36), ForeignKey("family_links.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipient_user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    member_label: Mapped[str] = mapped_column(String(120), nullable=False)
+    scan_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("scans.id", ondelete="SET NULL"))
+    scam_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    risk_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    masked_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)
+
+
+# Supporting: Separate Demo Alerts table (strictly isolated from real Alert analytics)
+class DemoAlert(Base):
+    __tablename__ = "demo_alerts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    user_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    feature_key: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(180), nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), default="high", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)

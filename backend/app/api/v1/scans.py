@@ -27,6 +27,7 @@ from app.models.entities import (
     User,
 )
 from app.api.v1.alerts import serialize_alert
+from app.api.v1.family import notify_family_if_high_risk
 from app.services.ws_manager import alert_ws_manager
 from app.schemas.scans import (
     LinkCheckOut,
@@ -223,6 +224,17 @@ async def scan_message(
         db.refresh(alert)
         await alert_ws_manager.broadcast("alert_created", serialize_alert(alert))
 
+    if current_user is not None and assessment.level == RiskLevel.HIGH:
+        notify_family_if_high_risk(
+            db=db,
+            user=current_user,
+            scan_id=scan_id,
+            scam_type=assessment.scam_type,
+            risk_score=assessment.total_score,
+            level=assessment.level,
+            masked_summary=masking.masked_text[:240],
+        )
+
     return ScanResultOut(
         scan_id=scan_id,
         persisted=persisted,
@@ -281,6 +293,17 @@ async def scan_link(
             assessment=assessment,
         )
         persisted = True
+
+    if current_user is not None and assessment.level == RiskLevel.HIGH:
+        notify_family_if_high_risk(
+            db=db,
+            user=current_user,
+            scan_id=scan_id,
+            scam_type=assessment.scam_type,
+            risk_score=assessment.total_score,
+            level=assessment.level,
+            masked_summary=masking.masked_text[:240],
+        )
 
     return ScanResultOut(
         scan_id=scan_id,

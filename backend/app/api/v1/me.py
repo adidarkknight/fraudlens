@@ -14,6 +14,9 @@ from app.models.entities import (
     AuditLog,
     CallEvent,
     Consent,
+    DemoAlert,
+    FamilyAlert,
+    FamilyLink,
     FcmToken,
     GmailConnection,
     IncidentReport,
@@ -112,6 +115,10 @@ def delete_my_data(
     user_id = current_user.id
     # Remove user-owned personal records; Gmail OAuth token revocation hook runs in Phase 4.
     db.query(LinkQuestionAnswer).filter(LinkQuestionAnswer.user_id == user_id).delete()
+    db.query(FamilyAlert).filter(FamilyAlert.recipient_user_id == user_id).delete()
+    db.query(FamilyLink).filter(FamilyLink.inviter_user_id == user_id).delete()
+    db.query(FamilyLink).filter(FamilyLink.invitee_user_id == user_id).update({"invitee_user_id": None, "status": "removed", "consent_share_high_risk": False})
+    db.query(DemoAlert).filter(DemoAlert.user_id == user_id).delete()
     db.query(CallEvent).filter(CallEvent.user_id == user_id).delete()
     db.query(IncidentReport).filter(IncidentReport.user_id == user_id).delete()
     db.query(TrustedContact).filter(TrustedContact.user_id == user_id).delete()

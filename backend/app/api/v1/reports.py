@@ -14,6 +14,7 @@ from app.models.entities import AuditLog, IncidentReport, TrustedContact, User
 from app.schemas.phase5 import (
     IncidentReportIn,
     IncidentReportOut,
+    IncidentReportStatusIn,
     SosAlertIn,
     SosAlertOut,
     TrustedContactIn,
@@ -174,6 +175,70 @@ def create_incident_report(
         suspect_numbers=list(rec.suspect_numbers or []),
         suspect_links=list(rec.suspect_links or []),
         evidence_refs=list(rec.evidence_refs or []),
+        status=rec.status or "draft",
+        ack_number=rec.ack_number,
+        pdf_url=f"/api/v1/reports/incident/{rec.id}/pdf",
+        created_at=rec.created_at,
+    )
+
+
+@router.get("/reports/incident", response_model=list[IncidentReportOut], summary="List saved incident reports for tracking")
+def list_incident_reports(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[IncidentReportOut]:
+    rows = (
+        db.query(IncidentReport)
+        .filter(IncidentReport.user_id == current_user.id)
+        .order_by(IncidentReport.created_at.desc())
+        .limit(30)
+        .all()
+    )
+    return [
+        IncidentReportOut(
+            id=rec.id,
+            incident_time=rec.incident_time,
+            amount_inr=float(rec.amount_inr) if rec.amount_inr is not None else None,
+            suspect_numbers=list(rec.suspect_numbers or []),
+            suspect_links=list(rec.suspect_links or []),
+            evidence_refs=list(rec.evidence_refs or []),
+            status=rec.status or "draft",
+            ack_number=rec.ack_number,
+            pdf_url=f"/api/v1/reports/incident/{rec.id}/pdf",
+            created_at=rec.created_at,
+        )
+        for rec in rows
+    ]
+
+
+@router.patch("/reports/incident/{report_id}/status", response_model=IncidentReportOut, summary="Update personal tracking status & official portal acknowledgement number")
+def update_incident_status(
+    report_id: str,
+    payload: IncidentReportStatusIn,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> IncidentReportOut:
+    rec = (
+        db.query(IncidentReport)
+        .filter(IncidentReport.id == report_id, IncidentReport.user_id == current_user.id)
+        .first()
+    )
+    if not rec:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Incident report not found.")
+    rec.status = payload.status
+    if payload.ack_number is not None:
+        rec.ack_number = payload.ack_number.strip() or None
+    db.commit()
+    db.refresh(rec)
+    return IncidentReportOut(
+        id=rec.id,
+        incident_time=rec.incident_time,
+        amount_inr=float(rec.amount_inr) if rec.amount_inr is not None else None,
+        suspect_numbers=list(rec.suspect_numbers or []),
+        suspect_links=list(rec.suspect_links or []),
+        evidence_refs=list(rec.evidence_refs or []),
+        status=rec.status,
+        ack_number=rec.ack_number,
         pdf_url=f"/api/v1/reports/incident/{rec.id}/pdf",
         created_at=rec.created_at,
     )

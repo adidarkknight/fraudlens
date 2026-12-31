@@ -5,9 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  Gauge,
   Globe,
+  GraduationCap,
   History,
   Home,
+  MailWarning,
   Menu,
   MessageCircleQuestion,
   Monitor,
@@ -16,11 +19,14 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PlaySquare,
+  QrCode,
   ScanSearch,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Smartphone,
   Sun,
+  Users,
   Wallet,
   X,
 } from "lucide-react";
@@ -50,12 +56,18 @@ export function Sidebar() {
   const primaryItems: NavItem[] = [
     { href: "/", label: t.nav.home, icon: Home },
     { href: "/scan", label: t.nav.scan, icon: ScanSearch },
+    { href: "/learn", label: hi ? "सीखें (स्कैम कहानियाँ)" : "Learn", icon: GraduationCap },
+    { href: "/risk-profile", label: hi ? "जोखिम प्रोफ़ाइल" : "Risk Profile", icon: Gauge },
+    { href: "/family", label: hi ? "फ़ैमिली प्रोटेक्ट" : "Family Protect", icon: Users },
+    { href: "/payee-check", label: hi ? "QR नाम अनाउंसर" : "Payee Announcer", icon: QrCode },
     { href: "/payment-guard", label: hi ? "पेमेंट गार्ड" : "Payment Guard", icon: Wallet },
+    { href: "/breach-check", label: hi ? "डेटा ब्रीच जाँच" : "Breach Check", icon: MailWarning },
+    { href: "/device-protection", label: hi ? "डिवाइस सुरक्षा (डेमो)" : "Device Protection", icon: Smartphone },
     { label: t.nav.chat, icon: MessageCircleQuestion, action: () => setChatOpen(!chatOpen) },
     { href: "/resources", label: hi ? "संसाधन व वीडियो" : "Resources", icon: PlaySquare },
     { href: "/news", label: t.nav.news, icon: Newspaper },
     { href: "/history", label: t.nav.history, icon: History },
-    { href: "/report", label: t.nav.report, icon: ShieldAlert },
+    { href: "/report", label: hi ? "शिकायत सहायता / 1930" : "Victim Help / 1930", icon: ShieldAlert },
   ];
 
   const adminItems: NavItem[] = isAdmin
