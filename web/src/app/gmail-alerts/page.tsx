@@ -15,6 +15,7 @@ import {
   ThumbsDown,
   ThumbsUp,
   Unlink,
+  Upload,
   Users,
 } from "lucide-react";
 import { useAuth, useLang } from "@/components/providers";
@@ -123,6 +124,40 @@ export default function GmailAlertsPage() {
   const [previewBusyUrl, setPreviewBusyUrl] = useState<string | null>(null);
   const [previews, setPreviews] = useState<Record<string, SafePreviewResponse>>({});
   const [previewError, setPreviewError] = useState<string | null>(null);
+
+  // .eml upload state (works for ANY email provider without Google OAuth!)
+  const [emlBusy, setEmlBusy] = useState(false);
+  const [emlError, setEmlError] = useState<string | null>(null);
+  const [emlResult, setEmlResult] = useState<(GmailAlertItem & { filename?: string }) | null>(null);
+
+  const handleEmlFile = async (file: File | null | undefined) => {
+    if (!file) return;
+    setEmlBusy(true);
+    setEmlError(null);
+    setEmlResult(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch(`${API_BASE_URL}/gmail/alerts/inspect-eml`, {
+        method: "POST",
+        body: fd,
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.detail || `HTTP ${res.status}`);
+      }
+      const data = (await res.json()) as GmailAlertItem & { filename?: string };
+      setEmlResult(data);
+    } catch (err) {
+      setEmlError(
+        err instanceof Error
+          ? err.message
+          : tr(lang, "Could not analyze this .eml file.", "यह .eml फ़ाइल जाँची नहीं जा सकी।", "ही .eml फाइल तपासता आली नाही.")
+      );
+    } finally {
+      setEmlBusy(false);
+    }
+  };
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
@@ -404,7 +439,148 @@ export default function GmailAlertsPage() {
       </div>
 
       {tab === "manual" ? (
-        <GmailPanel panelMode="manual" />
+        <div className="space-y-6">
+          {/* Upload .eml file — works for ANY Gmail/Outlook/Yahoo user, zero OAuth needed */}
+          <section className="fl-card space-y-4 p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-1">
+                <h2 className="flex items-center gap-2 font-heading text-lg font-semibold text-fg">
+                  <Upload className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <span>
+                    {tr(lang, "Upload .eml email file", ".eml ईमेल फ़ाइल अपलोड करें", ".eml ईमेल फाइल अपलोड करा")}
+                  </span>
+                </h2>
+                <p className="text-xs text-fg-muted">
+                  {tr(
+                    lang,
+                    "Works for any email account without Google sign-in. In Gmail: open email → ⋮ → Download message.",
+                    "बिना Google साइन-इन के किसी भी ईमेल के लिए। Gmail में: ईमेल खोलें → ⋮ → Download message।",
+                    "Google साइन-इनशिवाय कोणत्याही ईमेलसाठी। Gmail मध्ये: ईमेल उघडा → ⋮ → Download message।"
+                  )}
+                </p>
+              </div>
+              <label className="fl-focus-ring inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-primary px-5 text-xs font-semibold text-primary-fg hover:bg-primary-hover">
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {emlBusy
+                    ? tr(lang, "Checking…", "जाँच जारी…", "तपासणी सुरू…")
+                    : tr(lang, "Choose .eml file", ".eml फ़ाइल चुनें", ".eml फाइल निवडा")}
+                </span>
+                <input
+                  type="file"
+                  accept=".eml,message/rfc822"
+                  disabled={emlBusy}
+                  onChange={(e) => {
+                    void handleEmlFile(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+
+            {emlError ? <p className="text-xs text-red-400">{emlError}</p> : null}
+
+            {emlResult ? (
+              <div className="space-y-4 rounded-xl border border-border-strong bg-bg p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <SeverityBadge level={emlResult.risk_level} />
+                    <span className="text-sm font-bold text-fg">{emlResult.risk_score}/100</span>
+                    {emlResult.filename ? (
+                      <span className="text-xs text-fg-muted">{emlResult.filename}</span>
+                    ) : null}
+                  </div>
+                  <span className="text-[11px] text-fg-muted">
+                    {tr(lang, "Offline scan · Nothing stored", "ऑफ़लाइन जाँच · कुछ भी सहेजा नहीं गया", "ऑफलाइन तपासणी · काहीही जतन केलेले नाही")}
+                  </span>
+                </div>
+
+                <div className="space-y-1 text-xs text-fg-muted">
+                  <p className="text-sm font-semibold text-fg">{emlResult.subject}</p>
+                  <p>
+                    <strong className="text-fg">{tr(lang, "From:", "प्रेषक:", "प्रेषक:")}</strong>{" "}
+                    {emlResult.sender_display ? `${emlResult.sender_display} ` : ""}&lt;{emlResult.sender_email || "unknown"}&gt;
+                  </p>
+                  <p>
+                    <strong className="text-fg">To:</strong>{" "}
+                    {emlResult.to_recipients.length > 0 ? emlResult.to_recipients.join(", ") : "—"}
+                    {emlResult.cc_recipients.length > 0 ? (
+                      <>
+                        {" "}· <strong className="text-fg">CC:</strong> {emlResult.cc_recipients.join(", ")}
+                      </>
+                    ) : null}
+                  </p>
+                </div>
+
+                {emlResult.suspicious_items.length > 0 ? (
+                  <div className="space-y-2">
+                    {emlResult.suspicious_items.map((item, idx) => (
+                      <div key={`${item.kind}-${idx}`} className="rounded-xl border border-red-500/25 bg-surface p-3 text-xs">
+                        <p className="mb-1 font-semibold text-red-400">
+                          {item.kind === "qr"
+                            ? tr(lang, "Hidden inside QR code", "QR कोड के अंदर मिला पता", "QR कोडमध्ये लपलेला पत्ता")
+                            : item.kind === "attachment"
+                            ? tr(lang, "Risky attachment filename (not opened)", "संदिग्ध अटैचमेंट नाम (खोला नहीं गया)", "संशयित अटॅचमेंट नाव (उघडले नाही)")
+                            : tr(lang, "Suspicious link", "संदिग्ध लिंक", "संशयित लिंक")}
+                          {item.shown_text ? (
+                            <span className="ml-1.5 font-normal text-fg-muted">
+                              (shown as &ldquo;{item.shown_text}&rdquo;)
+                            </span>
+                          ) : null}
+                        </p>
+                        <code className="block break-all font-mono text-[12px] text-fg select-all">{item.value}</code>
+                        {item.kind === "link" || item.kind === "qr" ? (
+                          <div className="mt-2 space-y-2">
+                            <button
+                              type="button"
+                              disabled={previewBusyUrl === item.value}
+                              onClick={() => void runSafePreview(item.value)}
+                              className="fl-focus-ring inline-flex h-8 items-center gap-1.5 rounded-full border border-border-strong bg-bg px-3 text-[11px] font-semibold text-primary hover:bg-surface-tint disabled:opacity-50"
+                            >
+                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{previewBusyUrl === item.value ? "Rendering…" : "Safe Preview"}</span>
+                            </button>
+                            {previews[item.value] ? (
+                              previews[item.value].available ? (
+                                <div className="space-y-2 rounded-lg border border-amber-500/35 bg-bg p-3">
+                                  <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-400">
+                                    Simulated preview
+                                  </span>
+                                  {previews[item.value].screenshot_data_url ? (
+                                    <img src={previews[item.value].screenshot_data_url!} alt="Simulated preview" className="w-full rounded border border-border" />
+                                  ) : null}
+                                </div>
+                              ) : (
+                                <p className="text-xs text-fg-muted">{previews[item.value].message}</p>
+                              )
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                <ul className="space-y-1 text-xs text-fg">
+                  {(hi ? emlResult.reasons_hi : emlResult.reasons_en).map((r) => (
+                    <li key={r} className="flex gap-2">
+                      <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                      <span>{r}</span>
+                    </li>
+                  ))}
+                </ul>
+                {emlResult.unreadable_parts.length > 0 ? (
+                  <p className="text-xs text-amber-400">
+                    Could not check: {emlResult.unreadable_parts.join(", ")}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </section>
+
+          <GmailPanel panelMode="manual" />
+        </div>
       ) : (
         <>
           {/* Connection & Sync Controls */}

@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import asyncio
+import email as stdlib_email
 import uuid
 from datetime import datetime, timezone
+from email import policy as email_policy
 from typing import Annotated, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -471,3 +473,115 @@ async def safe_preview_endpoint(payload: SafePreviewIn) -> dict:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"Safe Preview browser could not render right now: {exc}",
         ) from exc
+
+
+_EML_MAX_BYTES = 10 * 1024 * 1024  # 10 MB
+_EML_IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp")
+
+
+@router.post("/inspect-eml", summary="Analyze an uploaded .eml file offline (HTML links, QR codes, EN/HI/MR; nothing stored)")
+async def inspect_eml_upload(file: UploadFile = File(...)) -> dict:
+    raw = await file.read(_EML_MAX_BYTES + 1)
+    if not raw:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded .eml file is empty.")
+    if len(raw) > _EML_MAX_BYTES:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="File must be 10 MB or smaller.")
+
+    try:
+        msg = stdlib_email.message_from_bytes(raw, policy=email_policy.default)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Could not parse this .eml file.") from exc
+
+    plain_parts: list[str] = []
+    html_parts: list[str] = []
+    attachment_names: list[str] = []
+    images: list[dict] = []
+    unreadable: list[str] = []
+
+    if msg.is_multipart():
+        for part in msg.walk():
+            if part.is_multipart():
+                continue
+            ctype = (part.get_content_type() or "").lower()
+            filename = (part.get_filename() or "").strip()
+            if filename:
+                attachment_names.append(filename[:120])
+
+            is_image = ctype.startswith("image/") or filename.lower().endswith(_EML_IMAGE_EXTS)
+            if is_image:
+                label = filename or f"inline-image ({ctype or 'image'})"
+                if len(images) >= 6:
+                    unreadable.append(f"Could not check: {label} (too many images)")
+                    continue
+                payload = part.get_payload(decode=True)
+                if not payload:
+                    unreadable.append(f"Could not check: {label} (empty image)")
+                elif len(payload) > 3 * 1024 * 1024:
+                    unreadable.append(f"Could not check: {label} (larger than 3 MB)")
+                else:
+                    images.append({"label": label, "data": payload})
+                continue
+
+            if ctype == "text/plain" and not filename:
+                try:
+                    plain_parts.append(part.get_content())
+                except Exception:
+                    unreadable.append("Could not check: plain-text part")
+            elif ctype == "text/html" and not filename:
+                try:
+                    html_parts.append(part.get_content())
+                except Exception:
+                    unreadable.append("Could not check: HTML body part")
+    else:
+        ctype = (msg.get_content_type() or "").lower()
+        try:
+            body_str = msg.get_content()
+            if isinstance(body_str, str):
+                if ctype == "text/html":
+                    html_parts.append(body_str)
+                else:
+                    plain_parts.append(body_str)
+        except Exception:
+            unreadable.append("Could not check: email body")
+
+    result = analyze_email_for_alert(
+        from_header=str(msg.get("From") or ""),
+        reply_to_header=str(msg.get("Reply-To") or ""),
+        to_header=str(msg.get("To") or ""),
+        cc_header=str(msg.get("Cc") or ""),
+        auth_results_header=str(msg.get("Authentication-Results") or ""),
+        subject=str(msg.get("Subject") or "(No subject)"),
+        body_text="\n".join(str(p) for p in plain_parts)[:20000],
+        body_html="\n".join(str(p) for p in html_parts)[:60000],
+        date_header=str(msg.get("Date") or ""),
+        attachment_names=attachment_names,
+        images=images,
+        unreadable_parts=unreadable,
+    )
+
+    return {
+        "id": "eml-upload",
+        "is_demo": False,
+        "is_eml_upload": True,
+        "filename": (file.filename or "email.eml")[:120],
+        "sender_display": result.sender_display,
+        "sender_email": result.sender_email,
+        "subject": result.subject,
+        "to_recipients": result.to_recipients,
+        "cc_recipients": result.cc_recipients,
+        "received_at": result.received_at.isoformat() if result.received_at else None,
+        "risk_score": result.risk_score,
+        "risk_level": result.risk_level,
+        "scam_type": result.scam_type,
+        "suspicious_items": result.suspicious_items,
+        "reasons_en": result.reasons_en,
+        "reasons_hi": result.reasons_hi,
+        "what_could_happen_en": result.what_could_happen_en,
+        "what_could_happen_hi": result.what_could_happen_hi,
+        "recommended_actions_en": result.recommended_actions_en,
+        "recommended_actions_hi": result.recommended_actions_hi,
+        "unreadable_parts": result.unreadable_parts,
+        "other_consenting_users_count": 0,
+        "is_read": True,
+        "user_feedback": None,
+    }
