@@ -1,0 +1,354 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+from typing import Annotated, Literal, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.crypto import decrypt_field, encrypt_field, sha256_hex
+from app.core.database import get_db
+from app.core.security import enforce_rate_limit, get_current_user
+from app.models.entities import GmailConnection, GmailFraudAlert, GmailSeenMessage, User
+from app.services.gmail_alert_scanner import analyze_email_for_alert, build_demo_gmail_alerts
+from app.services.gmail_service import (
+    GmailReconnectRequired,
+    fetch_message_with_images_for_alert_scan,
+    list_inbox_message_ids,
+    refresh_access_token,
+)
+
+router = APIRouter(
+    prefix="/gmail/alerts",
+    tags=["Gmail Fraud Alerts"],
+    dependencies=[Depends(enforce_rate_limit)],
+)
+
+
+class AlertFeedbackIn(BaseModel):
+    feedback: Literal["correct", "false_alarm"]
+
+
+class AlertConsentIn(BaseModel):
+    share_link_count_consent: bool
+
+
+async def _ensure_access_token(conn: GmailConnection, db: Session) -> str:
+    refresh_tok = decrypt_field(conn.refresh_token_encrypted) if conn.refresh_token_encrypted else None
+    access_tok = decrypt_field(conn.access_token_encrypted) if conn.access_token_encrypted else None
+
+    if refresh_tok:
+        try:
+            refreshed = await refresh_access_token(refresh_tok)
+            new_access = refreshed.get("access_token")
+            if new_access:
+                conn.access_token_encrypted = encrypt_field(new_access)
+                conn.status = "connected"
+                conn.updated_at = datetime.now(timezone.utc)
+                db.commit()
+                return new_access
+        except GmailReconnectRequired as exc:
+            conn.status = "reconnect_required"
+            conn.updated_at = datetime.now(timezone.utc)
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Your Gmail access expired. Please click Reconnect Gmail.",
+            ) from exc
+
+    if access_tok:
+        return access_tok
+
+    conn.status = "reconnect_required"
+    db.commit()
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail="Gmail reconnection required.",
+    )
+
+
+def _count_other_consenting_users(db: Session, current_user_id: str, link_hashes: list[str]) -> int:
+    """Count OTHER consenting users who received any matching link hash — NEVER reveal names or emails."""
+    if not link_hashes:
+        return 0
+    target_set = set(link_hashes)
+    consenting_user_ids = [
+        row[0]
+        for row in db.query(GmailConnection.user_id)
+        .filter(
+            GmailConnection.user_id != current_user_id,
+            GmailConnection.share_link_count_consent.is_(True),
+        )
+        .all()
+    ]
+    if not consenting_user_ids:
+        return 0
+    other_alerts = (
+        db.query(GmailFraudAlert.user_id, GmailFraudAlert.link_hashes)
+        .filter(GmailFraudAlert.user_id.in_(consenting_user_ids))
+        .all()
+    )
+    matched_users: set[str] = set()
+    for uid, hashes in other_alerts:
+        if uid in matched_users:
+            continue
+        if isinstance(hashes, list) and any(h in target_set for h in hashes):
+            matched_users.add(uid)
+    return len(matched_users)
+
+
+def _serialize_alert(a: GmailFraudAlert, other_count: int) -> dict:
+    return {
+        "id": a.id,
+        "is_demo": False,
+        "sender_display": a.sender_display,
+        "sender_email": a.sender_email,
+        "subject": a.subject,
+        "to_recipients": a.to_recipients or [],
+        "cc_recipients": a.cc_recipients or [],
+        "received_at": a.received_at.isoformat() if a.received_at else a.created_at.isoformat(),
+        "risk_score": a.risk_score,
+        "risk_level": a.risk_level,
+        "scam_type": a.scam_type,
+        "suspicious_items": a.suspicious_items or [],
+        "reasons_en": a.reasons_en or [],
+        "reasons_hi": a.reasons_hi or [],
+        "what_could_happen_en": a.what_could_happen_en,
+        "what_could_happen_hi": a.what_could_happen_hi,
+        "recommended_actions_en": a.recommended_actions_en or [],
+        "recommended_actions_hi": a.recommended_actions_hi or [],
+        "unreadable_parts": a.unreadable_parts or [],
+        "other_consenting_users_count": other_count,
+        "is_read": a.is_read,
+        "user_feedback": a.user_feedback,
+    }
+
+
+@router.get("/demo", summary="Clearly labelled offline demo alerts using reserved .example domains (no sign-in needed)")
+def get_demo_gmail_alerts() -> dict:
+    items = build_demo_gmail_alerts()
+    flagged = [x for x in items if x["risk_level"] in {"medium", "high"}]
+    return {
+        "is_demo": True,
+        "note": "Demo emails use made-up .example domains and are scanned live by the real offline analyzer and QR decoder.",
+        "alerts": items,
+        "flagged_count": len(flagged),
+        "safe_count": len(items) - len(flagged),
+    }
+
+
+@router.get("", summary="List current user's Gmail fraud alerts (newest first) and unread count")
+def list_gmail_fraud_alerts(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict:
+    settings = get_settings()
+    conn = db.query(GmailConnection).filter(GmailConnection.user_id == current_user.id).first()
+    alerts = (
+        db.query(GmailFraudAlert)
+        .filter(GmailFraudAlert.user_id == current_user.id)
+        .order_by(GmailFraudAlert.received_at.desc().nullslast(), GmailFraudAlert.created_at.desc())
+        .limit(100)
+        .all()
+    )
+    unread_count = sum(1 for a in alerts if not a.is_read and a.risk_level in {"medium", "high"})
+
+    serialized = [
+        _serialize_alert(a, _count_other_consenting_users(db, current_user.id, a.link_hashes or []))
+        for a in alerts
+    ]
+    return {
+        "oauth_configured": settings.gmail_configured,
+        "connection_status": conn.status if conn else "disconnected",
+        "email_masked": conn.email_masked if conn else None,
+        "share_link_count_consent": bool(conn.share_link_count_consent) if conn else False,
+        "last_sync_at": conn.last_sync_at.isoformat() if conn and conn.last_sync_at else None,
+        "unread_count": unread_count,
+        "alerts": serialized,
+    }
+
+
+@router.post("/sync", summary="Fetch latest 20 inbox emails, skip already-seen IDs, scan offline (with QR decoding), and save alerts")
+async def sync_gmail_fraud_alerts(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict:
+    conn = db.query(GmailConnection).filter(GmailConnection.user_id == current_user.id).first()
+    if not conn or conn.status == "disconnected":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Gmail is not connected.")
+
+    token = await _ensure_access_token(conn, db)
+
+    try:
+        msg_ids = await list_inbox_message_ids(token, max_results=20)
+    except GmailReconnectRequired as exc:
+        conn.status = "reconnect_required"
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Your Gmail access expired. Please click Reconnect Gmail.",
+        ) from exc
+
+    if not msg_ids:
+        conn.last_sync_at = datetime.now(timezone.utc)
+        db.commit()
+        return {
+            "empty_inbox": True,
+            "fetched_count": 0,
+            "scanned_count": 0,
+            "skipped_count": 0,
+            "new_alerts_count": 0,
+            "low_count": 0,
+        }
+
+    # Check already-seen message ID hashes so we NEVER scan the same email twice
+    existing_hashes = {
+        row[0]
+        for row in db.query(GmailSeenMessage.message_id_hash)
+        .filter(GmailSeenMessage.user_id == current_user.id)
+        .all()
+    }
+
+    scanned = 0
+    skipped = 0
+    new_alerts = 0
+    low_count = 0
+
+    for msg_id in msg_ids:
+        msg_hash = sha256_hex(f"gmail-alert:{msg_id}")
+        if msg_hash in existing_hashes:
+            skipped += 1
+            continue
+
+        try:
+            msg = await fetch_message_with_images_for_alert_scan(token, msg_id)
+        except GmailReconnectRequired as exc:
+            conn.status = "reconnect_required"
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Your Gmail access expired. Please click Reconnect Gmail.",
+            ) from exc
+
+        result = analyze_email_for_alert(
+            from_header=msg["from"],
+            reply_to_header=msg["reply_to"],
+            to_header=msg["to"],
+            cc_header=msg["cc"],
+            auth_results_header=msg["auth_results"],
+            subject=msg["subject"],
+            body_text=msg["body_text"],
+            body_html=msg["body_html"],
+            date_header=msg["date"],
+            internal_date_ms=msg["internal_date_ms"],
+            attachment_names=msg["attachment_names"],
+            images=msg["images"],
+            unreadable_parts=msg["unreadable_parts"],
+        )
+
+        # Record seen hash regardless of score so Low/safe emails are never re-scanned
+        db.add(
+            GmailSeenMessage(
+                id=str(uuid.uuid4()),
+                user_id=current_user.id,
+                message_id_hash=msg_hash,
+            )
+        )
+        existing_hashes.add(msg_hash)
+        scanned += 1
+
+        # Store only Medium/High risk alert essentials (never full email bodies)
+        if result.risk_level in {"medium", "high"}:
+            db.add(
+                GmailFraudAlert(
+                    id=str(uuid.uuid4()),
+                    user_id=current_user.id,
+                    gmail_message_id_hash=msg_hash,
+                    sender_display=result.sender_display,
+                    sender_email=result.sender_email,
+                    subject=result.subject,
+                    to_recipients=result.to_recipients,
+                    cc_recipients=result.cc_recipients,
+                    received_at=result.received_at,
+                    risk_score=result.risk_score,
+                    risk_level=result.risk_level,
+                    scam_type=result.scam_type,
+                    suspicious_items=result.suspicious_items,
+                    reasons_en=result.reasons_en,
+                    reasons_hi=result.reasons_hi,
+                    what_could_happen_en=result.what_could_happen_en,
+                    what_could_happen_hi=result.what_could_happen_hi,
+                    recommended_actions_en=result.recommended_actions_en,
+                    recommended_actions_hi=result.recommended_actions_hi,
+                    unreadable_parts=result.unreadable_parts,
+                    link_hashes=result.link_hashes,
+                    is_read=False,
+                )
+            )
+            new_alerts += 1
+        else:
+            low_count += 1
+
+    conn.last_sync_at = datetime.now(timezone.utc)
+    conn.updated_at = datetime.now(timezone.utc)
+    db.commit()
+
+    return {
+        "empty_inbox": False,
+        "fetched_count": len(msg_ids),
+        "scanned_count": scanned,
+        "skipped_count": skipped,
+        "new_alerts_count": new_alerts,
+        "low_count": low_count,
+    }
+
+
+@router.post("/mark-read", summary="Mark all unread Gmail fraud alerts as read (clears profile badge)")
+def mark_gmail_alerts_read(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict:
+    updated = (
+        db.query(GmailFraudAlert)
+        .filter(GmailFraudAlert.user_id == current_user.id, GmailFraudAlert.is_read.is_(False))
+        .update({"is_read": True}, synchronize_session=False)
+    )
+    db.commit()
+    return {"marked_read": int(updated)}
+
+
+@router.post("/{alert_id}/feedback", summary="Save user feedback (correct or false_alarm) for an alert")
+def submit_gmail_alert_feedback(
+    alert_id: str,
+    payload: AlertFeedbackIn,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict:
+    alert = (
+        db.query(GmailFraudAlert)
+        .filter(GmailFraudAlert.id == alert_id, GmailFraudAlert.user_id == current_user.id)
+        .first()
+    )
+    if not alert:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found.")
+    alert.user_feedback = payload.feedback
+    db.commit()
+    return {"id": alert.id, "user_feedback": alert.user_feedback}
+
+
+@router.patch("/consent", summary="Opt in/out of anonymous cross-user suspicious link count sharing")
+def update_link_count_consent(
+    payload: AlertConsentIn,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict:
+    conn = db.query(GmailConnection).filter(GmailConnection.user_id == current_user.id).first()
+    if not conn:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Connect Gmail first.")
+    conn.share_link_count_consent = payload.share_link_count_consent
+    conn.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"share_link_count_consent": conn.share_link_count_consent}

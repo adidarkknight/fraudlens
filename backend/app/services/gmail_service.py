@@ -239,3 +239,145 @@ async def fetch_message_for_inspection(access_token: str, message_id: str) -> di
         "body_text": body_text,
         "attachment_names": attachments,
     }
+
+
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp")
+MAX_IMAGE_BYTES = 3 * 1024 * 1024  # 3 MB safety cap per image
+MAX_IMAGES_PER_EMAIL = 6
+
+
+async def list_inbox_message_ids(access_token: str, max_results: int = 20) -> list[str]:
+    """List latest inbox Gmail message IDs (q=in:inbox)."""
+    headers = {"Authorization": f"Bearer {access_token}"}
+    async with httpx.AsyncClient(timeout=httpx.Timeout(12.0)) as client:
+        resp = await client.get(
+            f"{GMAIL_API_BASE}/messages",
+            params={"maxResults": max(1, min(50, max_results)), "q": "in:inbox"},
+            headers=headers,
+        )
+        if resp.status_code == 401:
+            raise GmailReconnectRequired("Gmail session expired.")
+        resp.raise_for_status()
+        items = resp.json().get("messages", [])
+        return [item["id"] for item in items if item.get("id")]
+
+
+def _decode_b64url(data: str) -> bytes:
+    padded = data + "=" * (-len(data) % 4)
+    return base64.urlsafe_b64decode(padded.encode("ascii"))
+
+
+async def fetch_message_with_images_for_alert_scan(access_token: str, message_id: str) -> dict:
+    """Fetch headers, text/plain, text/html, and IN-MEMORY image bytes only for offline alert scanning.
+
+    Never writes attachments to disk, never fetches non-image attachments, never visits URLs.
+    """
+    headers = {"Authorization": f"Bearer {access_token}"}
+    async with httpx.AsyncClient(timeout=httpx.Timeout(15.0)) as client:
+        resp = await client.get(
+            f"{GMAIL_API_BASE}/messages/{message_id}",
+            params={"format": "full"},
+            headers=headers,
+        )
+        if resp.status_code == 401:
+            raise GmailReconnectRequired("Gmail session expired.")
+        resp.raise_for_status()
+        data = resp.json()
+
+        payload = data.get("payload", {})
+        hdrs = {h["name"].lower(): h["value"] for h in payload.get("headers", [])}
+
+        plain_parts: list[str] = []
+        html_parts: list[str] = []
+        attachment_names: list[str] = []
+        images: list[dict] = []  # {label: str, data: bytes}
+        unreadable: list[str] = []
+
+        pending_attachment_images: list[tuple[str, str]] = []
+
+        def _walk(part: dict) -> None:
+            mime = (part.get("mimeType") or "").lower()
+            filename = (part.get("filename") or "").strip()
+            body = part.get("body", {}) or {}
+            inline_data = body.get("data")
+            attachment_id = body.get("attachmentId")
+            part_size = int(body.get("size") or 0)
+
+            is_image = mime.startswith("image/") or filename.lower().endswith(IMAGE_EXTENSIONS)
+            if filename:
+                attachment_names.append(filename[:120])
+
+            if is_image:
+                label = filename or f"inline-image ({mime or 'image'})"
+                if len(images) + len(pending_attachment_images) >= MAX_IMAGES_PER_EMAIL:
+                    unreadable.append(f"Could not check: {label} (too many images in email)")
+                elif part_size > MAX_IMAGE_BYTES:
+                    unreadable.append(f"Could not check: {label} (image larger than 3 MB)")
+                elif inline_data:
+                    try:
+                        images.append({"label": label, "data": _decode_b64url(inline_data)})
+                    except Exception:
+                        unreadable.append(f"Could not check: {label} (unreadable image data)")
+                elif attachment_id:
+                    pending_attachment_images.append((label, attachment_id))
+                return
+
+            if inline_data and mime == "text/plain":
+                try:
+                    plain_parts.append(_decode_b64url(inline_data).decode("utf-8", errors="ignore"))
+                except Exception:
+                    unreadable.append("Could not check: plain-text part")
+            elif inline_data and mime == "text/html":
+                try:
+                    html_parts.append(_decode_b64url(inline_data).decode("utf-8", errors="ignore"))
+                except Exception:
+                    unreadable.append("Could not check: HTML body part")
+
+            for sub in part.get("parts", []) or []:
+                _walk(sub)
+
+        _walk(payload)
+
+        # Fetch only image attachments in memory for QR decoding
+        for label, att_id in pending_attachment_images:
+            try:
+                att_resp = await client.get(
+                    f"{GMAIL_API_BASE}/messages/{message_id}/attachments/{att_id}",
+                    headers=headers,
+                )
+                if att_resp.status_code != 200:
+                    unreadable.append(f"Could not check: {label} (fetch failed)")
+                    continue
+                raw = att_resp.json().get("data")
+                if not raw:
+                    unreadable.append(f"Could not check: {label} (empty image)")
+                    continue
+                decoded = _decode_b64url(raw)
+                if len(decoded) > MAX_IMAGE_BYTES:
+                    unreadable.append(f"Could not check: {label} (image larger than 3 MB)")
+                    continue
+                images.append({"label": label, "data": decoded})
+            except Exception:
+                unreadable.append(f"Could not check: {label} (download error)")
+
+    plain_text = "\n".join(plain_parts)[:20000]
+    html_text = "\n".join(html_parts)[:60000]
+    if not plain_text and not html_text:
+        plain_text = data.get("snippet", "")[:2000]
+
+    return {
+        "id": message_id,
+        "from": hdrs.get("from", ""),
+        "reply_to": hdrs.get("reply-to", ""),
+        "to": hdrs.get("to", ""),
+        "cc": hdrs.get("cc", ""),
+        "auth_results": hdrs.get("authentication-results", ""),
+        "subject": hdrs.get("subject", "(No subject)"),
+        "date": hdrs.get("date", ""),
+        "internal_date_ms": data.get("internalDate"),
+        "body_text": plain_text,
+        "body_html": html_text,
+        "attachment_names": attachment_names,
+        "images": images,
+        "unreadable_parts": unreadable,
+    }

@@ -2,13 +2,15 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { LogIn, LogOut, MapPin, Settings, ShieldCheck, User } from "lucide-react";
+import { Bell, LogIn, LogOut, MapPin, Settings, ShieldCheck, User } from "lucide-react";
 import { useAuth, useLang } from "@/components/providers";
+import { useGmailAlerts } from "@/components/gmail-alerts-provider";
 
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const { lang, t } = useLang();
   const hi = lang === "hi";
   const { user, profile, isSignedIn, isAdmin, signOut } = useAuth();
+  const { unreadCount } = useGmailAlerts();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -70,21 +72,31 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={hi ? "प्रोफ़ाइल मेनू खोलें" : "Open profile menu"}
-        className={`fl-focus-ring flex items-center gap-2 rounded-full border border-border-strong bg-surface p-0.5 transition-colors hover:bg-surface-elevated ${
+        className={`fl-focus-ring relative flex items-center gap-2 rounded-full border border-border-strong bg-surface p-0.5 transition-colors hover:bg-surface-elevated ${
           compact ? "pr-0.5" : "pr-3"
         }`}
       >
-        {user?.photoURL ? (
-          <img
-            src={user.photoURL}
-            alt={displayName}
-            className="h-8 w-8 rounded-full object-cover"
-          />
-        ) : (
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-fg">
-            {initials}
-          </span>
-        )}
+        <span className="relative shrink-0">
+          {user?.photoURL ? (
+            <img
+              src={user.photoURL}
+              alt={displayName}
+              className="h-8 w-8 rounded-full object-cover"
+            />
+          ) : (
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-fg">
+              {initials}
+            </span>
+          )}
+          {unreadCount > 0 ? (
+            <span
+              aria-label={hi ? `${unreadCount} नए ठगी अलर्ट` : `${unreadCount} unread fraud alerts`}
+              className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-bg"
+            >
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          ) : null}
+        </span>
         {!compact ? (
           <span className="hidden max-w-[110px] truncate text-xs font-medium text-fg sm:inline">
             {displayName}
@@ -132,6 +144,22 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
           </div>
 
           <div className="p-1.5">
+            <Link
+              href="/fraud-alerts"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="fl-focus-ring flex h-9 items-center justify-between rounded-lg px-3 text-sm text-fg hover:bg-surface-elevated"
+            >
+              <span className="flex items-center gap-2.5">
+                <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span>{hi ? "ठगी अलर्ट" : "Fraud alerts"}</span>
+              </span>
+              {unreadCount > 0 ? (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              ) : null}
+            </Link>
             <Link
               href="/signin?edit=1"
               role="menuitem"

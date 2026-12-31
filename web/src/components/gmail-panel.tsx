@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ChevronDown, ChevronUp, Mail, Paperclip, ShieldAlert, ShieldCheck, Unlink } from "lucide-react";
+import Link from "next/link";
+import { Bell, ChevronDown, ChevronUp, Mail, Paperclip, ShieldAlert, ShieldCheck, Unlink } from "lucide-react";
 import { useAuth, useLang } from "@/components/providers";
 import { API_BASE_URL, type RiskLevel } from "@/lib/api";
 import { SeverityBadge } from "@/components/ui";
@@ -264,6 +265,21 @@ export function GmailPanel() {
         ) : null}
 
         {actionMsg ? <p className="text-xs text-primary">{actionMsg}</p> : null}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-bg/70 px-4 py-3 text-xs">
+          <span className="text-fg-muted">
+            {hi
+              ? "नए इनबॉक्स ईमेल में फ़िशिंग लिंक व QR कोड के ऑटोमैटिक अलर्ट देखें।"
+              : "See automatic phishing link and QR alerts for your latest inbox emails."}
+          </span>
+          <Link
+            href="/fraud-alerts"
+            className="fl-focus-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-tint px-3.5 font-semibold text-primary hover:bg-primary hover:text-primary-fg"
+          >
+            <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{hi ? "ठगी अलर्ट खोलें" : "Open Fraud alerts"}</span>
+          </Link>
+        </div>
 
         {status?.connection_status === "connected" ? (
           <div className="space-y-3 border-t border-border pt-4">

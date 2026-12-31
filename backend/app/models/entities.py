@@ -327,6 +327,7 @@ class GmailConnection(Base):
     scopes: Mapped[str] = mapped_column(String(255), default="https://www.googleapis.com/auth/gmail.readonly", nullable=False)
     scan_mode: Mapped[str] = mapped_column(String(20), default="selected", nullable=False)  # selected | periodic
     status: Mapped[str] = mapped_column(String(32), default="disconnected", nullable=False)  # connected | reconnect_required | disconnected
+    share_link_count_consent: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     last_sync_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
 
@@ -414,4 +415,46 @@ class VoiceMessage(Base):
     reply_audio_mime: Mapped[Optional[str]] = mapped_column(String(64))
     reply_audio_encrypted: Mapped[Optional[str]] = mapped_column(Text)
     ai_used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)
+
+
+# Supporting: Gmail Seen Messages (prevents scanning the same email twice; stores hash only)
+class GmailSeenMessage(Base):
+    __tablename__ = "gmail_seen_messages"
+    __table_args__ = (UniqueConstraint("user_id", "message_id_hash", name="uq_gmail_seen_user_msg"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    message_id_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+# Supporting: Gmail Fraud Alerts (stores alert metadata only — never whole email bodies)
+class GmailFraudAlert(Base):
+    __tablename__ = "gmail_fraud_alerts"
+    __table_args__ = (UniqueConstraint("user_id", "gmail_message_id_hash", name="uq_gmail_alert_user_msg"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    gmail_message_id_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    sender_display: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    sender_email: Mapped[str] = mapped_column(String(255), default="", nullable=False)
+    subject: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    to_recipients: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
+    cc_recipients: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
+    received_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    risk_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    risk_level: Mapped[str] = mapped_column(String(16), nullable=False, index=True)  # low | medium | high
+    scam_type: Mapped[str] = mapped_column(String(80), default="email_phishing", nullable=False)
+    suspicious_items: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
+    reasons_en: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
+    reasons_hi: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
+    what_could_happen_en: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    what_could_happen_hi: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    recommended_actions_en: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
+    recommended_actions_hi: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
+    unreadable_parts: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
+    link_hashes: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    user_feedback: Mapped[Optional[str]] = mapped_column(String(20))  # correct | false_alarm
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)

@@ -11,6 +11,7 @@ import {
 import { dictionaries, type Dictionary, type Lang } from "@/lib/i18n";
 import { fetchMe, updatePreferences, type UserProfile } from "@/lib/api";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
+import { GmailAlertsProvider } from "@/components/gmail-alerts-provider";
 
 // Only Light and Dark themes (no System option). Default: Dark.
 export type ThemeMode = "light" | "dark";
@@ -303,7 +304,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <ThemeContext.Provider value={themeValue}>
       <LangContext.Provider value={langValue}>
         <AuthContext.Provider value={authValue}>
-          <UiContext.Provider value={uiValue}>{children}</UiContext.Provider>
+          <GmailAlertsProvider>
+            <UiContext.Provider value={uiValue}>{children}</UiContext.Provider>
+          </GmailAlertsProvider>
         </AuthContext.Provider>
       </LangContext.Provider>
     </ThemeContext.Provider>
