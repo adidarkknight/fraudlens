@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -73,6 +74,8 @@ import `in`.fraudlens.app.data.FlaggedNumberEntity
 import `in`.fraudlens.app.data.FraudLensDatabase
 import `in`.fraudlens.app.data.ScanMessageRequest
 import `in`.fraudlens.app.data.ScanResultDto
+import `in`.fraudlens.app.ui.FraudLensLogo
+import `in`.fraudlens.app.ui.SafetyToolsScreen
 import `in`.fraudlens.app.ui.theme.FraudLensTheme
 import `in`.fraudlens.app.ui.theme.HighRiskRed
 import `in`.fraudlens.app.ui.theme.LowRiskGreen
@@ -126,6 +129,12 @@ private fun FraudLensRoot(prefs: AppPreferences, initialTab: Int) {
                 NavigationBarItem(
                     selected = tab == 2,
                     onClick = { tab = 2 },
+                    icon = { Icon(Icons.Default.Security, contentDescription = null) },
+                    label = { Text(if (hi) "सुरक्षा" else "Safety") }
+                )
+                NavigationBarItem(
+                    selected = tab == 3,
+                    onClick = { tab = 3 },
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                     label = { Text(if (hi) "सेटिंग्स" else "Settings") }
                 )
@@ -142,6 +151,7 @@ private fun FraudLensRoot(prefs: AppPreferences, initialTab: Int) {
             when (tab) {
                 0 -> ScanScreen(apiBaseUrl = apiBaseUrl, hi = hi)
                 1 -> CallFlagsScreen(apiBaseUrl = apiBaseUrl, hi = hi)
+                2 -> SafetyToolsScreen(apiBaseUrl = apiBaseUrl, hi = hi)
                 else -> SettingsConsentScreen(
                     prefs = prefs,
                     themeMode = themeMode,
@@ -266,11 +276,17 @@ private fun ScanScreen(apiBaseUrl: String, hi: Boolean) {
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = if (hi) "FraudLens · संदेश/लिंक जाँच" else "FraudLens · Scam Check",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            FraudLensLogo(size = 32.dp)
+            Text(
+                text = if (hi) "FraudLens · संदेश/लिंक जाँच" else "FraudLens · Scam Check",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+        }
         Text(
             text = if (hi) "OTP/कार्ड/आधार/PAN AI को भेजने से पहले मास्क किए जाते हैं।" else "OTPs, cards, Aadhaar & PAN are masked before AI checks.",
             style = MaterialTheme.typography.bodySmall,
@@ -537,7 +553,7 @@ private fun SettingsConsentScreen(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (hi) "थीम और भाषा" else "Theme & Language", fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("light", "dark", "system").forEach { mode ->
+                        listOf("dark", "light").forEach { mode ->
                             OutlinedButton(onClick = { onChangeTheme(mode) }) {
                                 Text(if (themeMode == mode) "✓ $mode" else mode)
                             }

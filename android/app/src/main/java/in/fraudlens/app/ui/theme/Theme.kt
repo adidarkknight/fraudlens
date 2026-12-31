@@ -1,6 +1,5 @@
 package `in`.fraudlens.app.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -59,14 +58,10 @@ private val FraudLensLightScheme = lightColorScheme(
 
 @Composable
 fun FraudLensTheme(
-    themeMode: String = "system",
+    themeMode: String = "dark",
     content: @Composable () -> Unit
 ) {
-    val useDark = when (themeMode) {
-        "dark" -> true
-        "light" -> false
-        else -> isSystemInDarkTheme()
-    }
+    val useDark = themeMode != "light"
     MaterialTheme(
         colorScheme = if (useDark) FraudLensDarkScheme else FraudLensLightScheme,
         content = content

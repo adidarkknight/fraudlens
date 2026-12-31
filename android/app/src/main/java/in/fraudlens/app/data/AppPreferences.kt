@@ -15,7 +15,7 @@ private val Context.dataStore by preferencesDataStore(name = "fraudlens_prefs")
 class AppPreferences(private val context: Context) {
 
     companion object {
-        val KEY_THEME = stringPreferencesKey("theme_mode") // light | dark | system
+        val KEY_THEME = stringPreferencesKey("theme_mode") // light | dark
         val KEY_LANG = stringPreferencesKey("lang") // en | hi
         val KEY_SMS_CONSENT = stringPreferencesKey("sms_consent") // ask | always | denied | revoked
         val KEY_CALL_SCREEN_ENABLED = booleanPreferencesKey("call_screen_enabled")
@@ -36,7 +36,7 @@ class AppPreferences(private val context: Context) {
     suspend fun getApiBaseUrlNow(): String = apiBaseUrl.first()
 
     suspend fun setThemeMode(mode: String) {
-        context.dataStore.edit { it[KEY_THEME] = mode }
+        context.dataStore.edit { it[KEY_THEME] = if (mode == "light") "light" else "dark" }
     }
 
     suspend fun setLang(value: String) {

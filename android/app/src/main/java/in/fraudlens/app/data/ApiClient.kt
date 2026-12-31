@@ -67,6 +67,63 @@ data class CallReportRequest(
     val description: String? = null,
 )
 
+data class AssistantAskRequest(
+    val question: String,
+    val lang: String = "en",
+    val context_summary: String? = null,
+)
+
+data class AssistantAskDto(
+    val reply: String,
+    val lang: String,
+    val ai_used: Boolean,
+    val ai_fallback_reason: String?,
+    val safety_note: String,
+)
+
+data class NewsItemDto(
+    val id: String,
+    val title: String,
+    val source_name: String,
+    val source_url: String,
+    val published_at: String,
+    val summary_en: String,
+    val summary_hi: String?,
+)
+
+data class IpCheckDto(
+    val masked_ip: String,
+    val ip_hash_short: String,
+    val is_private_or_local: Boolean,
+    val flagged: Boolean,
+    val report_count: Int,
+    val risk_level: String,
+    val linked_numbers: List<String>,
+    val note: String,
+    val checked_at: String,
+)
+
+data class BreachCheckRequest(
+    val email: String,
+)
+
+data class BreachItemDto(
+    val name: String,
+    val breach_date: String?,
+    val data_classes: List<String>,
+    val description: String,
+)
+
+data class BreachCheckDto(
+    val email_masked: String,
+    val source: String,
+    val is_demo: Boolean,
+    val breached: Boolean,
+    val breach_count: Int,
+    val breaches: List<BreachItemDto>,
+    val note: String,
+)
+
 interface FraudLensApi {
     @POST("scans/message")
     suspend fun scanMessage(@Body req: ScanMessageRequest): ScanResultDto
@@ -79,6 +136,18 @@ interface FraudLensApi {
 
     @POST("calls/report")
     suspend fun reportScamNumber(@Body req: CallReportRequest): CallLookupDto
+
+    @POST("assistant/ask")
+    suspend fun askAssistant(@Body req: AssistantAskRequest): AssistantAskDto
+
+    @GET("news")
+    suspend fun getNews(@Query("limit") limit: Int = 8): List<NewsItemDto>
+
+    @GET("network/ip-check")
+    suspend fun checkIp(): IpCheckDto
+
+    @POST("breach/check")
+    suspend fun checkBreach(@Body req: BreachCheckRequest): BreachCheckDto
 }
 
 object ApiClientFactory {
