@@ -334,13 +334,23 @@ export function Sidebar({ isEmbedded = false }: { isEmbedded?: boolean }) {
           <button
             type="button"
             onClick={toggleLang}
-            title={lang === "en" ? "Switch to Hindi" : "Switch to English"}
-            aria-label={lang === "en" ? "Switch language to Hindi" : "Switch language to English"}
+            title={lang === "en" ? "Switch to Hindi" : lang === "hi" ? "Switch to Marathi" : "Switch to English"}
+            aria-label={lang === "en" ? "Switch language to Hindi" : lang === "hi" ? "Switch language to Marathi" : "Switch language to English"}
             className="fl-focus-ring inline-flex h-9 items-center gap-1 rounded-full border border-border bg-surface px-2.5 text-xs font-medium text-fg-muted hover:border-border-strong hover:text-fg sm:px-3"
           >
             <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
             <span className={isEmbedded ? "text-[11px]" : ""}>
-              {isEmbedded ? (lang === "en" ? "EN" : "हि") : lang === "en" ? "EN / हि" : "हि / EN"}
+              {isEmbedded
+                ? lang === "en"
+                  ? "EN"
+                  : lang === "hi"
+                  ? "हि"
+                  : "मरा"
+                : lang === "en"
+                ? "EN"
+                : lang === "hi"
+                ? "हिन्दी"
+                : "मराठी"}
             </span>
           </button>
 

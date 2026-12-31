@@ -182,7 +182,7 @@ export function updatePreferences(
 
 export function scanMessage(
   text: string,
-  lang: "en" | "hi",
+  lang: "en" | "hi" | "mr",
   idToken?: string | null
 ): Promise<ScanResultOut> {
   return apiFetch<ScanResultOut>(
@@ -197,7 +197,7 @@ export function scanMessage(
 
 export function scanLink(
   url: string,
-  lang: "en" | "hi",
+  lang: "en" | "hi" | "mr",
   idToken?: string | null
 ): Promise<ScanResultOut> {
   return apiFetch<ScanResultOut>(

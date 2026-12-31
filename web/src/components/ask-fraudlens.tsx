@@ -72,12 +72,12 @@ export function AskFraudLens({ isEmbedded = false }: { isEmbedded?: boolean }) {
   const { lang } = useLang();
   const { user, getIdToken } = useAuth();
   const { chatOpen, setChatOpen, sidebarCollapsed } = useUi();
-  const [chatLang, setChatLang] = useState<"en" | "hi">(lang);
+  const [chatLang, setChatLang] = useState<"en" | "hi">(lang === "hi" ? "hi" : "en");
   const hi = chatLang === "hi";
   const speechLocale = hi ? "hi-IN" : "en-IN";
 
   useEffect(() => {
-    setChatLang(lang);
+    setChatLang(lang === "hi" ? "hi" : "en");
   }, [lang]);
 
   const [tab, setTab] = useState<"chat" | "voice_msg">("chat");

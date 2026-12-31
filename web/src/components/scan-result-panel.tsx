@@ -45,7 +45,7 @@ export function ScanResultPanel({ result }: { result: ScanResultOut }) {
           promised_reward_job_refund: qReward,
           asked_pay_or_otp: qOtp,
           rushed_or_threatened: qRushed,
-          lang,
+          lang: lang === "hi" ? "hi" : "en",
         },
         token
       );

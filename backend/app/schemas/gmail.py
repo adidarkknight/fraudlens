@@ -40,7 +40,7 @@ class GmailMessageHeaderOut(BaseModel):
 
 class GmailScanSelectedIn(BaseModel):
     message_ids: list[str] = Field(..., min_length=1, max_length=10)
-    lang: Literal["en", "hi"] = "en"
+    lang: Literal["en", "hi", "mr"] = "en"
 
 
 class EmailPreviewInspectIn(BaseModel):
@@ -50,7 +50,7 @@ class EmailPreviewInspectIn(BaseModel):
     subject: str = Field(default="", max_length=300)
     body_text: str = Field(..., min_length=3, max_length=6000)
     attachment_names: list[str] = Field(default_factory=list, max_length=15)
-    lang: Literal["en", "hi"] = "en"
+    lang: Literal["en", "hi", "mr"] = "en"
     allow_network_link_check: bool = True
 
 

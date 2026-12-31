@@ -5,11 +5,13 @@ import Link from "next/link";
 import {
   AlertTriangle,
   CheckCircle2,
+  Eye,
   FlaskConical,
   Mail,
   QrCode,
   RefreshCw,
   ShieldAlert,
+  ShieldOff,
   ThumbsDown,
   ThumbsUp,
   Unlink,
@@ -20,6 +22,50 @@ import { useGmailAlerts, type GmailAlertItem } from "@/components/gmail-alerts-p
 import { GmailPanel } from "@/components/gmail-panel";
 import { API_BASE_URL } from "@/lib/api";
 import { SeverityBadge } from "@/components/ui";
+
+interface SafePreviewResponse {
+  available: boolean;
+  simulated: boolean;
+  label: string;
+  status: "ok" | "unavailable";
+  message: string;
+  url: string;
+  fixture_name?: string;
+  screenshot_data_url?: string | null;
+  findings?: {
+    password_fields: string[];
+    otp_fields: string[];
+    card_fields: string[];
+    form_actions: string[];
+    brand_mismatches: string[];
+  } | null;
+  blocked_requests_count: number;
+  external_requests_made?: number;
+}
+
+interface RecentEmailHeader {
+  id: string;
+  from_header: string;
+  subject: string;
+  date: string;
+  snippet: string;
+}
+
+interface EmailVerdictResult {
+  message_id?: string | null;
+  subject: string;
+  sender_domain: string;
+  spf: string;
+  dkim: string;
+  dmarc: string;
+  total_score: number;
+  level: "low" | "medium" | "high";
+  reasons_en: string[];
+  reasons_hi: string[];
+  action_en: string;
+  action_hi: string;
+  ai_used: boolean;
+}
 
 function formatTime(iso: string | null, hi: boolean): string {
   if (!iso) return hi ? "समय उपलब्ध नहीं" : "Time unavailable";
@@ -57,26 +103,122 @@ export default function GmailAlertsPage() {
     clearError,
   } = useGmailAlerts();
 
-  const [tab, setTab] = useState<"alerts" | "recent" | "manual">("alerts");
+  const [tab, setTab] = useState<"alerts" | "manual">("alerts");
   const [demoMode, setDemoMode] = useState(false);
   const [demoAlerts, setDemoAlerts] = useState<GmailAlertItem[]>([]);
   const [demoLoading, setDemoLoading] = useState(false);
   const [demoError, setDemoError] = useState<string | null>(null);
   const [demoFeedback, setDemoFeedback] = useState<Record<string, "correct" | "false_alarm">>({});
 
+  // Merged Recent Gmail inbox (auto-loads once connected!)
+  const [recentEmails, setRecentEmails] = useState<RecentEmailHeader[]>([]);
+  const [recentLoading, setRecentLoading] = useState(false);
+  const [recentError, setRecentError] = useState<string | null>(null);
+  const [checkingMsgId, setCheckingMsgId] = useState<string | null>(null);
+  const [recentVerdicts, setRecentVerdicts] = useState<Record<string, EmailVerdictResult>>({});
+
+  // Safe Preview state keyed by URL
+  const [previewBusyUrl, setPreviewBusyUrl] = useState<string | null>(null);
+  const [previews, setPreviews] = useState<Record<string, SafePreviewResponse>>({});
+  const [previewError, setPreviewError] = useState<string | null>(null);
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
 
-  // Read optional ?tab=recent|manual or ?demo=1 query params cleanly
+  // Read optional ?tab=manual or ?demo=1 query params cleanly
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    const tParam = params.get("tab");
-    if (tParam === "manual") setTab("manual");
-    else if (tParam === "recent") setTab("recent");
+    if (params.get("tab") === "manual") setTab("manual");
     if (params.get("demo") === "1") setDemoMode(true);
   }, []);
+
+  // Automatically load recent 20 inbox emails whenever Gmail is connected
+  const loadRecentInbox = useCallback(async () => {
+    if (!user || connectionStatus !== "connected") {
+      setRecentEmails([]);
+      return;
+    }
+    const token = await getIdToken();
+    if (!token) return;
+    setRecentLoading(true);
+    setRecentError(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/gmail/messages?limit=20`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        if (res.status !== 409) {
+          setRecentError(hi ? "हालिया ईमेल लोड नहीं हो सके।" : "Could not load recent emails.");
+        }
+        return;
+      }
+      const rows = (await res.json()) as RecentEmailHeader[];
+      setRecentEmails(Array.isArray(rows) ? rows : []);
+    } catch {
+      setRecentError(hi ? "हालिया ईमेल लोड नहीं हो सके।" : "Could not load recent emails.");
+    } finally {
+      setRecentLoading(false);
+    }
+  }, [user, connectionStatus, getIdToken, hi]);
+
+  useEffect(() => {
+    if (user && connectionStatus === "connected" && !demoMode) {
+      void loadRecentInbox();
+    }
+  }, [user, connectionStatus, demoMode, loadRecentInbox]);
+
+  const checkSingleEmail = async (msgId: string) => {
+    const token = await getIdToken();
+    if (!token) return;
+    setCheckingMsgId(msgId);
+    setRecentError(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/gmail/scan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ message_ids: [msgId], lang }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const list = (await res.json()) as EmailVerdictResult[];
+      if (list[0]) {
+        setRecentVerdicts((prev) => ({ ...prev, [msgId]: list[0] }));
+      }
+    } catch {
+      setRecentError(hi ? "यह ईमेल अभी जाँचा नहीं जा सका।" : "Could not check this email right now.");
+    } finally {
+      setCheckingMsgId(null);
+    }
+  };
+
+  const runSafePreview = async (url: string) => {
+    setPreviewBusyUrl(url);
+    setPreviewError(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/gmail/alerts/safe-preview`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.detail || `HTTP ${res.status}`);
+      }
+      const data = (await res.json()) as SafePreviewResponse;
+      setPreviews((prev) => ({ ...prev, [url]: data }));
+    } catch (err) {
+      setPreviewError(
+        err instanceof Error
+          ? err.message
+          : hi
+          ? "सुरक्षित प्रीव्यू अभी उपलब्ध नहीं है।"
+          : "Safe Preview could not run right now."
+      );
+    } finally {
+      setPreviewBusyUrl(null);
+    }
+  };
 
   // Default to Demo mode when signed out so users can test immediately
   useEffect(() => {
@@ -217,16 +359,7 @@ export default function GmailAlertsPage() {
               tab === "alerts" ? "bg-primary text-primary-fg" : "text-fg-muted hover:text-fg"
             }`}
           >
-            {hi ? "फ़्रॉड अलर्ट" : "Fraud alerts"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("recent")}
-            className={`fl-focus-ring rounded-full px-4 py-1.5 transition-colors ${
-              tab === "recent" ? "bg-primary text-primary-fg" : "text-fg-muted hover:text-fg"
-            }`}
-          >
-            {hi ? "हालिया ईमेल चुनें" : "Recent emails"}
+            {lang === "mr" ? "फसवणूक अलर्ट" : hi ? "फ़्रॉड अलर्ट" : "Fraud alerts"}
           </button>
           <button
             type="button"
@@ -235,15 +368,13 @@ export default function GmailAlertsPage() {
               tab === "manual" ? "bg-primary text-primary-fg" : "text-fg-muted hover:text-fg"
             }`}
           >
-            {hi ? "मैनुअल जाँच" : "Check manually"}
+            {lang === "mr" ? "मॅन्युअल तपासणी" : hi ? "मैनुअल जाँच" : "Check manually"}
           </button>
         </div>
       </div>
 
       {tab === "manual" ? (
         <GmailPanel panelMode="manual" />
-      ) : tab === "recent" ? (
-        <GmailPanel panelMode="select" />
       ) : (
         <>
           {/* Connection & Sync Controls */}
@@ -549,9 +680,102 @@ export default function GmailAlertsPage() {
                             <code className="block break-all font-mono text-[12px] text-fg select-all">
                               {item.value}
                             </code>
+
+                            {item.kind === "link" || item.kind === "qr" ? (
+                              <div className="mt-2.5 space-y-2.5">
+                                <button
+                                  type="button"
+                                  disabled={previewBusyUrl === item.value}
+                                  onClick={() => void runSafePreview(item.value)}
+                                  className="fl-focus-ring inline-flex h-8 items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3.5 text-[11px] font-semibold text-primary hover:bg-surface-tint disabled:opacity-50"
+                                >
+                                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>
+                                    {previewBusyUrl === item.value
+                                      ? lang === "mr"
+                                        ? "प्रीव्ह्यू तयार होत आहे…"
+                                        : hi
+                                        ? "प्रीव्यू बन रहा है…"
+                                        : "Rendering preview…"
+                                      : lang === "mr"
+                                      ? "Safe Preview पहा"
+                                      : hi
+                                      ? "Safe Preview देखें"
+                                      : "Safe Preview"}
+                                  </span>
+                                </button>
+
+                                {previews[item.value] ? (
+                                  previews[item.value].available ? (
+                                    <div className="space-y-3 rounded-xl border border-amber-500/35 bg-surface p-3.5">
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-400">
+                                          {lang === "mr"
+                                            ? "सिम्युलेटेड प्रिव्ह्यू"
+                                            : hi
+                                            ? "सिम्युलेटेड प्रीव्यू"
+                                            : "Simulated preview"}
+                                        </span>
+                                        <span className="text-[11px] text-fg-muted">
+                                          JS off · 0 external requests
+                                        </span>
+                                      </div>
+
+                                      {previews[item.value].screenshot_data_url ? (
+                                        <img
+                                          src={previews[item.value].screenshot_data_url!}
+                                          alt="Simulated preview screenshot"
+                                          className="w-full rounded-lg border border-border"
+                                        />
+                                      ) : null}
+
+                                      {previews[item.value].findings ? (
+                                        <div className="space-y-1.5 text-xs text-fg">
+                                          <p>
+                                            <strong>Password fields:</strong>{" "}
+                                            {previews[item.value].findings!.password_fields.length > 0
+                                              ? previews[item.value].findings!.password_fields.join(", ")
+                                              : "None"}
+                                          </p>
+                                          <p>
+                                            <strong>OTP fields:</strong>{" "}
+                                            {previews[item.value].findings!.otp_fields.length > 0
+                                              ? previews[item.value].findings!.otp_fields.join(", ")
+                                              : "None"}
+                                          </p>
+                                          <p>
+                                            <strong>Card fields:</strong>{" "}
+                                            {previews[item.value].findings!.card_fields.length > 0
+                                              ? previews[item.value].findings!.card_fields.join(", ")
+                                              : "None"}
+                                          </p>
+                                          <p>
+                                            <strong>Form sends data to:</strong>{" "}
+                                            <code className="break-all font-mono text-[11px] text-red-400">
+                                              {previews[item.value].findings!.form_actions.join(", ") || "None"}
+                                            </code>
+                                          </p>
+                                          {previews[item.value].findings!.brand_mismatches.map((bm) => (
+                                            <p key={bm} className="text-red-400">
+                                              • {bm}
+                                            </p>
+                                          ))}
+                                        </div>
+                                      ) : null}
+                                    </div>
+                                  ) : (
+                                    <div className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 text-xs text-fg-muted">
+                                      <ShieldOff className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                                      <span>{previews[item.value].message}</span>
+                                    </div>
+                                  )
+                                ) : null}
+                              </div>
+                            ) : null}
                           </div>
                         ))}
                       </div>
+                      {previewError ? <p className="text-xs text-red-400">{previewError}</p> : null}
                       {selected.qr_preview_data_url ? (
                         <div className="flex items-center gap-3 rounded-xl border border-border bg-bg p-3 text-xs text-fg-muted">
                           <img
@@ -678,6 +902,87 @@ export default function GmailAlertsPage() {
               ) : null}
             </div>
           )}
+
+          {/* Merged Recent Gmail Inbox (auto-loads once Gmail is connected) */}
+          {!demoMode && user && connectionStatus === "connected" ? (
+            <section id="recent-emails" className="fl-card space-y-4 p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-heading text-lg font-bold text-fg">
+                  {lang === "mr" ? "अलीकडील ईमेल" : hi ? "हालिया ईमेल" : "Recent Gmail"}
+                </h2>
+                <button
+                  type="button"
+                  disabled={recentLoading}
+                  onClick={() => void loadRecentInbox()}
+                  className="fl-focus-ring inline-flex h-8 items-center gap-1.5 rounded-full border border-border-strong bg-bg px-3.5 text-xs font-semibold text-fg hover:bg-surface-elevated disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${recentLoading ? "animate-spin" : ""}`} aria-hidden="true" />
+                  <span>{recentLoading ? (hi ? "लोड हो रहा है…" : "Loading…") : hi ? "रिफ़्रेश करें" : "Refresh"}</span>
+                </button>
+              </div>
+
+              {recentError ? <p className="text-xs text-red-400">{recentError}</p> : null}
+
+              {recentLoading && recentEmails.length === 0 ? (
+                <p className="text-xs text-fg-muted">{hi ? "हालिया ईमेल लोड हो रहे हैं…" : "Loading recent emails…"}</p>
+              ) : recentEmails.length === 0 ? (
+                <p className="text-xs text-fg-muted">{hi ? "कोई ईमेल नहीं मिला।" : "No recent inbox emails found."}</p>
+              ) : (
+                <div className="divide-y divide-border rounded-xl border border-border bg-bg/70">
+                  {recentEmails.map((em) => {
+                    const verdict = recentVerdicts[em.id];
+                    return (
+                      <div key={em.id} className="space-y-2.5 p-3.5">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className="truncate text-sm font-medium text-fg">{em.subject}</p>
+                            <p className="truncate text-xs text-fg-muted">
+                              {em.from_header}
+                              {em.date ? ` · ${em.date}` : ""}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={checkingMsgId === em.id}
+                            onClick={() => void checkSingleEmail(em.id)}
+                            className="fl-focus-ring inline-flex h-8 shrink-0 items-center rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+                          >
+                            {checkingMsgId === em.id
+                              ? hi
+                                ? "जाँच जारी…"
+                                : "Checking…"
+                              : lang === "mr"
+                              ? "तपासा"
+                              : hi
+                              ? "जाँचें"
+                              : "Check"}
+                          </button>
+                        </div>
+
+                        {verdict ? (
+                          <div className="space-y-1.5 rounded-lg border border-border-strong bg-surface p-3 text-xs">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <SeverityBadge level={verdict.level} />
+                              <span className="font-bold text-fg">{verdict.total_score}%</span>
+                              <span className="text-fg-muted">
+                                SPF: {verdict.spf} · DKIM: {verdict.dkim} · DMARC: {verdict.dmarc}
+                              </span>
+                            </div>
+                            <ul className="space-y-0.5 text-fg-muted">
+                              {(hi ? verdict.reasons_hi : verdict.reasons_en).map((r) => (
+                                <li key={r}>• {r}</li>
+                              ))}
+                            </ul>
+                            <p className="font-medium text-fg">{hi ? verdict.action_hi : verdict.action_en}</p>
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          ) : null}
         </>
       )}
     </div>

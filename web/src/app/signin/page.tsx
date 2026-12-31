@@ -64,7 +64,7 @@ function SignInInner() {
   // Profile editor fields
   const [displayName, setDisplayName] = useState("");
   const [city, setCity] = useState("");
-  const [prefLang, setPrefLang] = useState<"en" | "hi">(lang);
+  const [prefLang, setPrefLang] = useState<"en" | "hi">(lang === "hi" ? "hi" : "en");
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
   const recaptchaContainerRef = useRef<HTMLDivElement | null>(null);

@@ -77,3 +77,30 @@ Added on branch **`gmail-fraud-alerts`** without removing, renaming, or changing
 6. Restart the FastAPI backend.
 
 > **Important (Testing mode expiry):** While the OAuth consent screen is in Testing mode, Google expires refresh tokens after **7 days**. FraudLens automatically detects `invalid_grant` and shows **Reconnect Gmail**.
+
+---
+
+## Safe Preview (Sandboxed Local HTML Fixtures)
+
+Each suspicious link or QR destination in Gmail Alerts includes a **Safe Preview** button (`POST /api/v1/gmail/alerts/safe-preview`):
+
+- **Local fixtures only (`backend/app/safe_preview_fixtures/`):**
+  - `apexbharat_kyc.html` — fictional **ApexBharat Bank** (mapped from `http://sbi-kyc-verify.example/login`, `http://hdfc-kyc-demo.example/update`, `http://kisanbank-kyc.example/login`)
+  - `swiftparcel_fee.html` — fictional **SwiftParcel Express** (mapped from `http://bit.ly/parcel-customs-demo.example`, `http://swiftparcel-fee.example/pay`)
+  - `voltgrid_bill.html` — fictional **VoltGrid Power** (mapped from `http://bill-pay-notice.example/pay`, `http://voltgrid-bill.example/pay`)
+- **Never fetches live email URLs:** Unmapped links immediately return **"Preview unavailable for safety"** without launching a browser or making any request.
+- **Playwright lockdown (`backend/app/services/safe_preview.py`):**
+  - Fresh headless browser context per preview
+  - `java_script_enabled=False`
+  - `service_workers="block"`
+  - `accept_downloads=False`
+  - `page.route("**/*", abort)` aborts all network requests
+  - Loads only static HTML text via `page.set_content(html)` (never `page.goto`)
+- **Findings reported:** password fields, OTP fields, card fields, form action destinations, and brand mismatches against the link's hostname — always labelled **"Simulated preview"**.
+- **Optional container isolation in production:** Run Playwright in a dedicated container with `--network=none`, `--read-only`, non-root user, and **no** database URL or `.env` secrets mounted.
+
+## Marathi (`mr` / मराठी) Support
+- Added Marathi scam cues (urgency, threats, OTP/KYC/UPI/bill/reward/impersonation) to `backend/app/services/extractor.py` so SMS, messages, and emails in Marathi are scored accurately.
+- Expanded `lang` in `web/src/lib/i18n.ts` and the top-bar language toggle to cycle **English (`EN`) → हिन्दी → मराठी**.
+- Merged **Recent Gmail** directly inside the **Fraud alerts** tab of `/gmail-alerts`, auto-loading the latest 20 inbox emails after Gmail connects.
+

@@ -124,7 +124,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     applyThemeClass(validTheme);
 
     const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
-    const validLang: Lang = savedLang === "hi" ? "hi" : "en";
+    const validLang: Lang = savedLang === "hi" ? "hi" : savedLang === "mr" ? "mr" : "en";
     setLangState(validLang);
     document.documentElement.lang = validLang;
 
@@ -138,7 +138,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         applyThemeClass(next);
       }
       if (e.key === LANG_STORAGE_KEY) {
-        const next: Lang = e.newValue === "hi" ? "hi" : "en";
+        const next: Lang = e.newValue === "hi" ? "hi" : e.newValue === "mr" ? "mr" : "en";
         setLangState(next);
         document.documentElement.lang = next;
       }
@@ -198,7 +198,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleLang = useCallback(() => {
-    setLang(lang === "en" ? "hi" : "en");
+    setLang(lang === "en" ? "hi" : lang === "hi" ? "mr" : "en");
   }, [lang, setLang]);
 
   const setSidebarCollapsed = useCallback((v: boolean) => {

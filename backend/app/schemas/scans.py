@@ -10,14 +10,14 @@ from app.models.entities import RiskLevel
 
 class MessageScanIn(BaseModel):
     text: str = Field(..., min_length=3, max_length=6000)
-    lang: Literal["en", "hi"] = "en"
+    lang: Literal["en", "hi", "mr"] = "en"
     source: Literal["manual_text", "android_sms"] = "manual_text"
     allow_network_link_check: bool = True
 
 
 class LinkScanIn(BaseModel):
     url: str = Field(..., min_length=4, max_length=2000)
-    lang: Literal["en", "hi"] = "en"
+    lang: Literal["en", "hi", "mr"] = "en"
     allow_network_link_check: bool = True
 
 

@@ -35,6 +35,10 @@ _URGENCY_CUES = [
     "turant", "abhi", "band ho jayega", "block ho jayega", "bijli kat", "giraftar",
     "तुरंत", "अभी", "बंद हो जाएगा", "ब्लॉक हो जाएगा", "बिजली कट", "अंतिम चेतावनी",
     "केवाईसी", "गिरफ्तार", "कानूनी कार्रवाई", "24 घंटे", "आज ही",
+    # Marathi
+    "तातडीने", "त्वरित", "शेवटची सूचना", "अंतिम नोटीस", "बंद होईल", "खंडित होईल",
+    "वीज कनेक्शन", "खाते बंद", "दंड", "२४ तासात", "आज रात्री", "कारवाई होईल",
+    "केवायसी", "अटक", "पोलिस", "बँक खाते बंद",
 ]
 
 _REWARD_CUES = [
@@ -44,6 +48,9 @@ _REWARD_CUES = [
     "loan approved", "instant loan", "zero interest",
     "इनाम", "लॉटरी", "जीत", "कैशबैक", "रिफंड", "बोनस", "मुफ्त", "नौकरी", "घर बैठे",
     "गारंटीड रिटर्न", "लोन मंजूर",
+    # Marathi
+    "बक्षीस", "विजेता", "जिंकले", "परतावा", "कॅशबॅक", "मोफत", "नोकरी",
+    "घरबसल्या", "रोजची कमाई", "कर्ज मंजूर", "झटपट कर्ज", "शिष्यवृत्ती",
 ]
 
 _CREDENTIAL_CUES = [
@@ -52,6 +59,10 @@ _CREDENTIAL_CUES = [
     "click here", "download apk", "install app", "anydesk", "teamviewer", "rustdesk",
     "screen share", "cvv", "atm pin", "netbanking password", "credit card limit",
     "ओटीपी बताएं", "ओटीपी भेजें", "पिन डालें", "क्यूआर स्कैन", "लिंक पर क्लिक", "एपीके",
+    # Marathi
+    "ओटीपी सांगा", "ओटीपी पाठवा", "ओटीपी टाका", "पिन टाका", "क्यूआर स्कॅन",
+    "लिंकवर क्लिक", "पडताळणी करा", "बिल भरा", "पैसे भरा", "अद्ययावत करा",
+    "लॉगिन करा", "पासवर्ड", "स्कॅन करा", "भरणा करा",
 ]
 
 _IMPERSONATION_CUES = [
@@ -59,6 +70,7 @@ _IMPERSONATION_CUES = [
     "paytm", "phonepe", "gpay", "google pay", "bhim", "uidai", "aadhaar", "income tax",
     "india post", "epfo", "irctc", "fedex", "dhl", "mumbai police", "cbi", "ed ",
     "customs officer", "trai", "jio", "airtel", "vi ",
+    "महावितरण", "एमएसईडीसीएल", "महाराष्ट्र पोलीस", "साइबर", "भारतीय स्टेट बँक",
 ]
 
 _NON_URL_SUFFIXES = {"in", "com", "org", "net", "gov", "nic", "edu", "co", "xyz", "top", "click", "info", "biz", "vip", "loan", "online", "site", "shop", "live", "app", "link", "ly", "me", "io", "cc", "tk", "ml", "ga", "cf", "support", "club", "buzz"}

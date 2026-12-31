@@ -153,11 +153,11 @@ export function HomeGmailDashboard() {
               )}
 
               <Link
-                href="/gmail-alerts?tab=recent"
+                href="/gmail-alerts#recent-emails"
                 className="fl-focus-ring flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-bg/80 px-4 text-sm font-medium text-fg hover:bg-surface-elevated"
               >
                 <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>{hi ? "हालिया ईमेल चुनें" : "Load recent emails"}</span>
+                <span>{lang === "mr" ? "अलीकडील ईमेल पहा" : hi ? "हालिया ईमेल देखें" : "Load recent emails"}</span>
               </Link>
 
               <Link

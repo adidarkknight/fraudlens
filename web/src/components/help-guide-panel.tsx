@@ -109,7 +109,7 @@ const HELP_STEPS: HelpStep[] = [
 export function HelpGuidePanel() {
   const { lang } = useLang();
   const { helpOpen, setHelpOpen } = useUi();
-  const [guideLang, setGuideLang] = useState<"en" | "hi">(lang);
+  const [guideLang, setGuideLang] = useState<"en" | "hi">(lang === "hi" ? "hi" : "en");
   const [voiceWarning, setVoiceWarning] = useState<string | null>(null);
   const hi = guideLang === "hi";
 
@@ -117,7 +117,7 @@ export function HelpGuidePanel() {
   const [playState, setPlayState] = useState<"idle" | "playing" | "paused">("idle");
 
   useEffect(() => {
-    setGuideLang(lang);
+    setGuideLang(lang === "hi" ? "hi" : "en");
   }, [lang]);
 
   const step = HELP_STEPS[stepIdx];

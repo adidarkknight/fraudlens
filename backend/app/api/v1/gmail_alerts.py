@@ -15,6 +15,7 @@ from app.core.database import get_db
 from app.core.security import enforce_rate_limit, get_current_user
 from app.models.entities import GmailConnection, GmailFraudAlert, GmailSeenMessage, User
 from app.services.gmail_alert_scanner import analyze_email_for_alert, build_demo_gmail_alerts
+from app.services.safe_preview import render_safe_preview
 from app.services.gmail_service import (
     GmailReconnectRequired,
     fetch_message_with_images_for_alert_scan,
@@ -35,6 +36,10 @@ class AlertFeedbackIn(BaseModel):
 
 class AlertConsentIn(BaseModel):
     share_link_count_consent: bool
+
+
+class SafePreviewIn(BaseModel):
+    url: str = Field(..., min_length=4, max_length=2000)
 
 
 async def _ensure_access_token(conn: GmailConnection, db: Session) -> str:
@@ -369,3 +374,14 @@ def update_link_count_consent(
     conn.updated_at = datetime.now(timezone.utc)
     db.commit()
     return {"share_link_count_consent": conn.share_link_count_consent}
+
+
+@router.post("/safe-preview", summary="Render mapped local HTML fixture in isolated headless Playwright (never visits email URLs)")
+async def safe_preview_endpoint(payload: SafePreviewIn) -> dict:
+    try:
+        return await render_safe_preview(payload.url)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Safe Preview browser could not render right now: {exc}",
+        ) from exc
