@@ -287,11 +287,6 @@ export default function PaymentGuardPage() {
       <PageHeader
         eyebrow={hi ? "सुरक्षित UPI भुगतान" : "Payment Guard"}
         title={hi ? "QR सुनें और भुगतान जोखिम जांचें" : "Verify payee & check payment risk"}
-        subtitle={
-          hi
-            ? "UPI QR स्कैन/अपलोड करें (ब्राउज़र में स्थानीय जाँच), नाम सुनें, और 70%+ जोखिम पर सुरक्षा पुष्टि पाएँ।"
-            : "Scan or upload a UPI QR locally, hear the payee name, and run a risk check with a 70%+ safety brake before paying."
-        }
       />
 
       {/* UPI QR Scan / Upload */}

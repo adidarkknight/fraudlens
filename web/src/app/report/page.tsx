@@ -232,11 +232,6 @@ export default function ReportPage() {
       <PageHeader
         eyebrow="1930 · cybercrime.gov.in"
         title={hi ? "रिपोर्ट और सबूत PDF बिल्डर" : "Report & Evidence Dossier Builder"}
-        subtitle={
-          hi
-            ? "पैसे जाने पर तुरंत कार्रवाई की चेकलिस्ट और डाउनलोड करने योग्य औपचारिक सबूत PDF।"
-            : "Immediate recovery steps plus a clean, formatted evidence PDF ready to attach to your official complaint."
-        }
       />
 
       {/* Emergency Top Strip */}
