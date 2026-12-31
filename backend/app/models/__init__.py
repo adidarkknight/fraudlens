@@ -28,6 +28,16 @@ from app.models.entities import (
     UserRole,
     VoiceMessage,
 )
+from app.models.muletrace import (
+    MtAccount,
+    MtAlert,
+    MtBeneficiary,
+    MtDataset,
+    MtDevice,
+    MtEvalRun,
+    MtReviewNote,
+    MtTransfer,
+)
 
 __all__ = [
     "Alert",
@@ -54,4 +64,13 @@ __all__ = [
     "TrustedContact",
     "User",
     "UserRole",
+    "VoiceMessage",
+    "MtDataset",
+    "MtAccount",
+    "MtDevice",
+    "MtBeneficiary",
+    "MtTransfer",
+    "MtAlert",
+    "MtReviewNote",
+    "MtEvalRun",
 ]

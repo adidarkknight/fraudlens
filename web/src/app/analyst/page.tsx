@@ -194,6 +194,26 @@ export default function AnalystPage() {
         </div>
       ) : (
         <>
+          <Link
+            href="/analyst/muletrace"
+            className="fl-card fl-focus-ring flex flex-wrap items-center justify-between gap-3 border-primary/40 bg-surface-tint/30 p-5 transition-colors hover:border-primary"
+          >
+            <div className="space-y-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-primary">FZ-2 · MuleTrace India</p>
+              <h2 className="font-heading text-base font-semibold text-fg">
+                {hi ? "सिंथेटिक म्यूल-नेटवर्क व मनी ट्रेल जांचें" : "Synthetic Mule-Network & Money Trail Investigation"}
+              </h2>
+              <p className="text-xs text-fg-muted">
+                {hi
+                  ? "Cytoscape ग्राफ़, स्प्लिट/मर्ज मनी ट्रेल, समय रीप्ले, वैध खाता तुलना और मूल्यांकन मेट्रिक्स।"
+                  : "Interactive Cytoscape.js graph, split/merge trail replay, legitimate-account comparison, GraphML export & held-out metrics."}
+              </p>
+            </div>
+            <span className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-fg">
+              {hi ? "खोलें" : "Open MuleTrace"}
+            </span>
+          </Link>
+
           <div className="grid gap-4 sm:grid-cols-3">
             {(["high", "medium", "low"] as const).map((lvl) => (
               <div key={lvl} className="fl-card space-y-2 p-6">

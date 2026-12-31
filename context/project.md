@@ -46,3 +46,4 @@ Incursion 2027, Firewall Zero, **FZ-2 MuleTrace India**: find activity possibly 
 
 ## Change log
 - 2026-12-31: Audited codebase at commit `2127a08` and recorded baseline status in `context/project.md` before starting FZ-2 MuleTrace India.
+- 2026-12-31: Added FZ-2 MuleTrace India (additive `mt_*` tables via Alembic `1f25c25e93fa`, synthetic generator + configurable CSV/JSON loader, NetworkX + optional LogisticRegression detector, held-out evaluation vs ₹50,000 baseline, Cytoscape.js `/analyst/muletrace` workspace with replay/case summary/GraphML export, `context/data.md`, and `tests/test_muletrace.py`). All 52 pytest tests and Next.js 20/20 build passed.
