@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth, useLang, useTheme } from "@/components/providers";
 import { HomeGmailDashboard } from "@/components/home-gmail-dashboard";
+import { SlideReveal } from "@/components/slide-reveal";
 import { API_BASE_URL } from "@/lib/api";
 
 const CrystalizedBall = dynamic(
@@ -184,7 +185,8 @@ export default function HomePage() {
 
         <div className="flex flex-col space-y-6">
           {/* 1. Left-most — Scan Message / Link */}
-          <article className="fl-card w-full max-w-[540px] p-5 transition-colors hover:border-border-strong md:mr-auto">
+          <SlideReveal from="left" delayMs={0} className="w-full max-w-[540px] md:mr-auto">
+          <article className="fl-card w-full p-5 transition-colors hover:border-border-strong">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-tint text-primary">
@@ -226,9 +228,11 @@ export default function HomePage() {
               </button>
             </form>
           </article>
+          </SlideReveal>
 
           {/* 2. Right-most — Payment Guard (UPI ID or QR) */}
-          <article className="fl-card w-full max-w-[560px] p-5 transition-colors hover:border-border-strong md:ml-auto">
+          <SlideReveal from="right" delayMs={80} className="w-full max-w-[560px] md:ml-auto">
+          <article className="fl-card w-full p-5 transition-colors hover:border-border-strong">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-tint text-primary">
@@ -277,9 +281,11 @@ export default function HomePage() {
               </button>
             </form>
           </article>
+          </SlideReveal>
 
           {/* 3. Left-most — Call Flags */}
-          <article className="fl-card w-full max-w-[540px] p-5 transition-colors hover:border-border-strong md:mr-auto">
+          <SlideReveal from="left" delayMs={120} className="w-full max-w-[540px] md:mr-auto">
+          <article className="fl-card w-full p-5 transition-colors hover:border-border-strong">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-tint text-primary">
@@ -321,9 +327,11 @@ export default function HomePage() {
               </button>
             </form>
           </article>
+          </SlideReveal>
 
           {/* 4. Right-most — Victim Help / 1930 */}
-          <article className="fl-card w-full max-w-[540px] border-red-500/25 p-5 md:ml-auto">
+          <SlideReveal from="right" delayMs={160} className="w-full max-w-[540px] md:ml-auto">
+          <article className="fl-card w-full border-red-500/25 p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/15 text-red-500">
@@ -356,6 +364,7 @@ export default function HomePage() {
               </div>
             </div>
           </article>
+          </SlideReveal>
         </div>
       </section>
 

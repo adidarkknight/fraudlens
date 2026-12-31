@@ -215,10 +215,10 @@ async def gmail_connect_callback(
     frontend_base = get_settings().cors_origin_list[0].rstrip("/") if get_settings().cors_origin_list else "http://localhost:3000"
     user_id = verify_signed_oauth_state(state)
     if not user_id:
-        return RedirectResponse(url=f"{frontend_base}/scan?tab=gmail&gmail=invalid_state", status_code=302)
+        return RedirectResponse(url=f"{frontend_base}/gmail-alerts?gmail=invalid_state", status_code=302)
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
-        return RedirectResponse(url=f"{frontend_base}/scan?tab=gmail&gmail=user_not_found", status_code=302)
+        return RedirectResponse(url=f"{frontend_base}/gmail-alerts?gmail=user_not_found", status_code=302)
 
     try:
         tokens = await exchange_code_for_tokens(code)
@@ -226,8 +226,8 @@ async def gmail_connect_callback(
         # Handle single-use authorization code reload cleanly instead of HTTP 500
         existing = db.query(GmailConnection).filter(GmailConnection.user_id == user.id).first()
         if existing and existing.status == "connected":
-            return RedirectResponse(url=f"{frontend_base}/scan?tab=gmail&gmail=connected", status_code=302)
-        return RedirectResponse(url=f"{frontend_base}/scan?tab=gmail&gmail=error", status_code=302)
+            return RedirectResponse(url=f"{frontend_base}/gmail-alerts?gmail=connected", status_code=302)
+        return RedirectResponse(url=f"{frontend_base}/gmail-alerts?gmail=error", status_code=302)
 
     access_token = tokens.get("access_token", "")
     refresh_token = tokens.get("refresh_token")
@@ -264,7 +264,7 @@ async def gmail_connect_callback(
         )
     )
     db.commit()
-    return RedirectResponse(url=f"{frontend_base}/scan?tab=gmail&gmail=connected", status_code=302)
+    return RedirectResponse(url=f"{frontend_base}/gmail-alerts?gmail=connected", status_code=302)
 
 
 @router.patch("/mode", response_model=GmailStatusOut, summary="Switch between scanning selected emails or periodic new-email checks")

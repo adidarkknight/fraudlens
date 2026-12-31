@@ -57,7 +57,7 @@ export default function GmailAlertsPage() {
     clearError,
   } = useGmailAlerts();
 
-  const [tab, setTab] = useState<"alerts" | "manual">("alerts");
+  const [tab, setTab] = useState<"alerts" | "recent" | "manual">("alerts");
   const [demoMode, setDemoMode] = useState(false);
   const [demoAlerts, setDemoAlerts] = useState<GmailAlertItem[]>([]);
   const [demoLoading, setDemoLoading] = useState(false);
@@ -68,11 +68,13 @@ export default function GmailAlertsPage() {
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
 
-  // Read optional ?tab=manual or ?demo=1 query params cleanly
+  // Read optional ?tab=recent|manual or ?demo=1 query params cleanly
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("tab") === "manual") setTab("manual");
+    const tParam = params.get("tab");
+    if (tParam === "manual") setTab("manual");
+    else if (tParam === "recent") setTab("recent");
     if (params.get("demo") === "1") setDemoMode(true);
   }, []);
 
@@ -207,7 +209,7 @@ export default function GmailAlertsPage() {
           {hi ? "Gmail अलर्ट" : "Gmail Alerts"}
         </h1>
 
-        <div className="inline-flex rounded-full border border-border bg-surface p-1 text-xs font-semibold">
+        <div className="inline-flex flex-wrap rounded-full border border-border bg-surface p-1 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setTab("alerts")}
@@ -216,6 +218,15 @@ export default function GmailAlertsPage() {
             }`}
           >
             {hi ? "फ़्रॉड अलर्ट" : "Fraud alerts"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("recent")}
+            className={`fl-focus-ring rounded-full px-4 py-1.5 transition-colors ${
+              tab === "recent" ? "bg-primary text-primary-fg" : "text-fg-muted hover:text-fg"
+            }`}
+          >
+            {hi ? "हालिया ईमेल चुनें" : "Recent emails"}
           </button>
           <button
             type="button"
@@ -230,7 +241,9 @@ export default function GmailAlertsPage() {
       </div>
 
       {tab === "manual" ? (
-        <GmailPanel manualOnly />
+        <GmailPanel panelMode="manual" />
+      ) : tab === "recent" ? (
+        <GmailPanel panelMode="select" />
       ) : (
         <>
           {/* Connection & Sync Controls */}

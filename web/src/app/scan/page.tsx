@@ -1,21 +1,21 @@
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { Link2, Mail, MessageSquareText, SearchCheck } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Link2, MessageSquareText, SearchCheck } from "lucide-react";
 import { useAuth, useLang } from "@/components/providers";
 import { scanLink, scanMessage, type ScanResultOut } from "@/lib/api";
 import { PageHeader } from "@/components/ui";
 import { ScanResultPanel } from "@/components/scan-result-panel";
-import { GmailPanel } from "@/components/gmail-panel";
 
 function ScanWorkspace() {
   const { lang } = useLang();
   const { getIdToken } = useAuth();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const hi = lang === "hi";
 
-  const [mode, setMode] = useState<"message" | "link" | "gmail">("message");
+  const [mode, setMode] = useState<"message" | "link">("message");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +53,8 @@ function ScanWorkspace() {
   useEffect(() => {
     const tabParam = searchParams.get("tab");
     if (tabParam === "gmail") {
-      setMode("gmail");
+      const gmailState = searchParams.get("gmail");
+      router.replace(gmailState ? `/gmail-alerts?gmail=${encodeURIComponent(gmailState)}` : "/gmail-alerts");
       return;
     }
     if (tabParam === "link") {
@@ -72,7 +73,6 @@ function ScanWorkspace() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (mode === "gmail") return;
     void runScan(text, mode);
   };
 
@@ -80,7 +80,7 @@ function ScanWorkspace() {
     <div className="mx-auto max-w-5xl space-y-6 px-6 py-12 lg:px-8">
       <PageHeader
         eyebrow={hi ? "स्कैन केंद्र" : "Scan Center"}
-        title={hi ? "संदेश, लिंक या ईमेल की जाँच करें" : "Check a message, link, or email"}
+        title={hi ? "संदेश या लिंक की जाँच करें" : "Check a message or link"}
       />
 
       {/* Mode Switch */}
@@ -88,7 +88,6 @@ function ScanWorkspace() {
         {[
           { id: "message" as const, label: hi ? "संदेश / SMS" : "Message / SMS", icon: MessageSquareText },
           { id: "link" as const, label: hi ? "लिंक जाँच" : "Link only", icon: Link2 },
-          { id: "gmail" as const, label: hi ? "Gmail जाँच" : "Gmail check", icon: Mail },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = mode === tab.id;
@@ -111,69 +110,63 @@ function ScanWorkspace() {
         })}
       </div>
 
-      {mode === "gmail" ? (
-        <GmailPanel />
-      ) : (
-        <>
-          <form onSubmit={handleSubmit} className="fl-card space-y-4 p-6">
-            <div>
-              <label htmlFor="scan-textarea" className="mb-2 block text-sm font-medium text-fg">
-                {mode === "link"
-                  ? hi
-                    ? "संदिग्ध लिंक पेस्ट करें"
-                    : "Paste the suspicious link"
-                  : hi
-                  ? "संदिग्ध संदेश पेस्ट करें"
-                  : "Paste the suspicious message"}
-              </label>
-              {mode === "link" ? (
-                <input
-                  id="scan-textarea"
-                  type="text"
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="https://"
-                  className="fl-focus-ring h-12 w-full rounded-lg border border-border bg-bg px-4 text-sm text-fg placeholder:text-fg-muted"
-                />
-              ) : (
-                <textarea
-                  id="scan-textarea"
-                  rows={5}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder={
-                    hi
-                      ? "यहाँ संदिग्ध SMS, WhatsApp संदेश या ईमेल अंश पेस्ट करें…"
-                      : "Paste an SMS, WhatsApp message, or email excerpt here…"
-                  }
-                  className="fl-focus-ring w-full rounded-lg border border-border bg-bg p-4 text-sm text-fg placeholder:text-fg-muted"
-                />
-              )}
-            </div>
+      <form onSubmit={handleSubmit} className="fl-card space-y-4 p-6">
+        <div>
+          <label htmlFor="scan-textarea" className="mb-2 block text-sm font-medium text-fg">
+            {mode === "link"
+              ? hi
+                ? "संदिग्ध लिंक पेस्ट करें"
+                : "Paste the suspicious link"
+              : hi
+              ? "संदिग्ध संदेश पेस्ट करें"
+              : "Paste the suspicious message"}
+          </label>
+          {mode === "link" ? (
+            <input
+              id="scan-textarea"
+              type="text"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="https://"
+              className="fl-focus-ring h-12 w-full rounded-lg border border-border bg-bg px-4 text-sm text-fg placeholder:text-fg-muted"
+            />
+          ) : (
+            <textarea
+              id="scan-textarea"
+              rows={5}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={
+                hi
+                  ? "यहाँ संदिग्ध SMS, WhatsApp संदेश या ईमेल अंश पेस्ट करें…"
+                  : "Paste an SMS, WhatsApp message, or email excerpt here…"
+              }
+              className="fl-focus-ring w-full rounded-lg border border-border bg-bg p-4 text-sm text-fg placeholder:text-fg-muted"
+            />
+          )}
+        </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="submit"
-                disabled={busy || !text.trim()}
-                className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
-              >
-                <SearchCheck className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {busy ? (hi ? "जाँच जारी…" : "Checking…") : hi ? "अभी जाँचें" : "Check now"}
-                </span>
-              </button>
-            </div>
-          </form>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="submit"
+            disabled={busy || !text.trim()}
+            className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+          >
+            <SearchCheck className="h-4 w-4" aria-hidden="true" />
+            <span>
+              {busy ? (hi ? "जाँच जारी…" : "Checking…") : hi ? "अभी जाँचें" : "Check now"}
+            </span>
+          </button>
+        </div>
+      </form>
 
-          {error ? (
-            <div role="alert" className="fl-card border-red-500/40 p-4 text-sm text-red-400">
-              {error}
-            </div>
-          ) : null}
+      {error ? (
+        <div role="alert" className="fl-card border-red-500/40 p-4 text-sm text-red-400">
+          {error}
+        </div>
+      ) : null}
 
-          {result ? <ScanResultPanel result={result} /> : null}
-        </>
-      )}
+      {result ? <ScanResultPanel result={result} /> : null}
     </div>
   );
 }

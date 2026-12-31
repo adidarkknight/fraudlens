@@ -34,13 +34,23 @@ interface EmailVerdictOut {
   ai_used: boolean;
 }
 
-export function GmailPanel({ manualOnly = false }: { manualOnly?: boolean } = {}) {
+export function GmailPanel({
+  manualOnly = false,
+  panelMode,
+}: {
+  manualOnly?: boolean;
+  panelMode?: "all" | "select" | "manual";
+} = {}) {
+  const mode = panelMode ?? (manualOnly ? "manual" : "all");
+  const showConnectCard = mode !== "manual";
+  const showManualSection = mode !== "select";
+
   const { lang } = useLang();
   const { user, getIdToken } = useAuth();
   const hi = lang === "hi";
 
   const [status, setStatus] = useState<GmailStatusOut | null>(null);
-  const [showManual, setShowManual] = useState(manualOnly);
+  const [showManual, setShowManual] = useState(mode === "manual");
   const [fromHeader, setFromHeader] = useState("");
   const [replyTo, setReplyTo] = useState("");
   const [authResults, setAuthResults] = useState("");
@@ -75,6 +85,14 @@ export function GmailPanel({ manualOnly = false }: { manualOnly?: boolean } = {}
     };
   }, [user, getIdToken]);
 
+  // Auto-load recent 20 inbox emails when opening the "Recent emails" tab while connected
+  useEffect(() => {
+    if (mode === "select" && status?.connection_status === "connected" && inbox.length === 0 && !inboxBusy) {
+      void handleLoadInbox();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, status?.connection_status]);
+
   const handleConnect = async () => {
     setActionMsg(null);
     const token = await getIdToken();
@@ -104,7 +122,7 @@ export function GmailPanel({ manualOnly = false }: { manualOnly?: boolean } = {}
     try {
       const token = await getIdToken();
       if (!token) return;
-      const res = await fetch(`${API_BASE_URL}/gmail/messages?limit=10`, {
+      const res = await fetch(`${API_BASE_URL}/gmail/messages?limit=20`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.status === 409) {
@@ -205,8 +223,8 @@ export function GmailPanel({ manualOnly = false }: { manualOnly?: boolean } = {}
 
   return (
     <div className="space-y-6">
-      {/* Gmail Connection Card */}
-      {!manualOnly ? <section className="fl-card space-y-4 p-6">
+      {/* Gmail Connection & Recent Email Selector Card */}
+      {showConnectCard ? <section className="fl-card space-y-4 p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <h2 className="flex items-center gap-2 font-heading text-lg font-semibold text-fg">
@@ -266,20 +284,22 @@ export function GmailPanel({ manualOnly = false }: { manualOnly?: boolean } = {}
 
         {actionMsg ? <p className="text-xs text-primary">{actionMsg}</p> : null}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-bg/70 px-4 py-3 text-xs">
-          <span className="text-fg-muted">
-            {hi
-              ? "नए इनबॉक्स ईमेल में फ़िशिंग लिंक व QR कोड के ऑटोमैटिक अलर्ट देखें।"
-              : "See automatic phishing link and QR alerts for your latest inbox emails."}
-          </span>
-          <Link
-            href="/gmail-alerts"
-            className="fl-focus-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-tint px-3.5 font-semibold text-primary hover:bg-primary hover:text-primary-fg"
-          >
-            <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{hi ? "Gmail अलर्ट खोलें" : "Open Gmail Alerts"}</span>
-          </Link>
-        </div>
+        {mode === "all" ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-bg/70 px-4 py-3 text-xs">
+            <span className="text-fg-muted">
+              {hi
+                ? "नए इनबॉक्स ईमेल में फ़िशिंग लिंक व QR कोड के ऑटोमैटिक अलर्ट देखें।"
+                : "See automatic phishing link and QR alerts for your latest inbox emails."}
+            </span>
+            <Link
+              href="/gmail-alerts"
+              className="fl-focus-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-tint px-3.5 font-semibold text-primary hover:bg-primary hover:text-primary-fg"
+            >
+              <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{hi ? "Gmail अलर्ट खोलें" : "Open Gmail Alerts"}</span>
+            </Link>
+          </div>
+        ) : null}
 
         {status?.connection_status === "connected" ? (
           <div className="space-y-3 border-t border-border pt-4">
@@ -342,11 +362,16 @@ export function GmailPanel({ manualOnly = false }: { manualOnly?: boolean } = {}
             ) : null}
 
             {scanResults.map((v) => (
-              <div key={v.subject + v.total_score} className="space-y-2 rounded-xl border border-border-strong bg-bg p-4 text-xs">
-                <div className="flex flex-wrap items-center gap-2">
-                  <SeverityBadge level={v.level} />
-                  <span className="font-semibold text-fg">{v.total_score}/100</span>
-                  <span className="truncate font-medium text-fg">{v.subject}</span>
+              <div key={v.subject + v.total_score} className="space-y-2.5 rounded-xl border border-border-strong bg-bg p-4 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <SeverityBadge level={v.level} />
+                    <span className="text-sm font-bold text-fg">{v.total_score}%</span>
+                    <span className="truncate font-semibold text-fg">{v.subject}</span>
+                  </div>
+                  <span className="text-[11px] text-fg-muted">
+                    {v.ai_used ? (hi ? "नियम + AI" : "Rules + AI") : hi ? "केवल नियम" : "Rules-only"}
+                  </span>
                 </div>
                 <div className="flex flex-wrap gap-3 text-fg-muted">
                   <span>SPF: {v.spf}</span>
@@ -358,6 +383,7 @@ export function GmailPanel({ manualOnly = false }: { manualOnly?: boolean } = {}
                     <li key={r}>• {r}</li>
                   ))}
                 </ul>
+                <p className="font-medium text-fg">{hi ? v.action_hi : v.action_en}</p>
               </div>
             ))}
           </div>
@@ -365,7 +391,7 @@ export function GmailPanel({ manualOnly = false }: { manualOnly?: boolean } = {}
       </section> : null}
 
       {/* Collapsible Manual Email Header Check */}
-      <section className="fl-card overflow-hidden">
+      {showManualSection ? <section className="fl-card overflow-hidden">
         <button
           type="button"
           onClick={() => setShowManual((v) => !v)}
@@ -490,7 +516,7 @@ export function GmailPanel({ manualOnly = false }: { manualOnly?: boolean } = {}
             ) : null}
           </form>
         ) : null}
-      </section>
+      </section> : null}
     </div>
   );
 }

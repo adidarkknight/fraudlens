@@ -153,8 +153,16 @@ export function HomeGmailDashboard() {
               )}
 
               <Link
-                href="/gmail-alerts?tab=manual"
+                href="/gmail-alerts?tab=recent"
                 className="fl-focus-ring flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-bg/80 px-4 text-sm font-medium text-fg hover:bg-surface-elevated"
+              >
+                <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span>{hi ? "हालिया ईमेल चुनें" : "Load recent emails"}</span>
+              </Link>
+
+              <Link
+                href="/gmail-alerts?tab=manual"
+                className="fl-focus-ring flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg/70 px-4 text-sm font-medium text-fg hover:border-border-strong hover:bg-surface-elevated"
               >
                 <PenSquare className="h-4 w-4 text-primary" aria-hidden="true" />
                 <span>{hi ? "मैनुअल ईमेल जाँचें" : "Check email manually"}</span>
