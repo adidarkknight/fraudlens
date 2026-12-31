@@ -115,6 +115,13 @@ h1, h2, h3, h4, .font-heading {
 }
 
 .fl-card {
+  background-color: color-mix(in srgb, var(--fl-surface) 88%, transparent);
+  border: 1px solid var(--fl-border);
+  border-radius: var(--fl-radius-card);
+  backdrop-filter: blur(8px);
+}
+
+.fl-card-solid {
   background-color: var(--fl-surface);
   border: 1px solid var(--fl-border);
   border-radius: var(--fl-radius-card);

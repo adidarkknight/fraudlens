@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/sidebar";
 import { SosButton } from "@/components/sos-button";
 import { AskFraudLens } from "@/components/ask-fraudlens";
 import { HelpGuidePanel } from "@/components/help-guide-panel";
+import { GlitterBackground } from "@/components/glitter-background";
 import { useLang, useUi } from "@/components/providers";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -27,9 +28,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isEmbedded) {
     return (
-      <div className="flex min-h-screen flex-col bg-bg text-fg">
+      <div className="relative flex min-h-screen flex-col bg-bg text-fg">
+        <GlitterBackground />
         <Sidebar isEmbedded />
-        <div className="flex min-w-0 flex-1 flex-col pt-14">
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col pt-14">
           <main id="main-content" className="flex-1 pb-20">
             {children}
           </main>
@@ -42,10 +44,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-bg text-fg">
+    <div className="relative flex min-h-screen bg-bg text-fg">
+      <GlitterBackground />
       <Sidebar isEmbedded={false} />
       <div
-        className={`flex min-w-0 flex-1 flex-col pt-14 ${
+        className={`relative z-10 flex min-w-0 flex-1 flex-col pt-14 ${
           sidebarCollapsed ? "lg:pl-[64px]" : "lg:pl-[232px]"
         }`}
       >

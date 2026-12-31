@@ -491,6 +491,18 @@ export function AskFraudLens({ isEmbedded = false }: { isEmbedded?: boolean }) {
     void submitQuestion(input, false);
   };
 
+  const quickPrompts = hi
+    ? [
+        "क्या यह KYC लिंक सुरक्षित है?",
+        "मुझे डिजिटल अरेस्ट की कॉल आई",
+        "UPI QR से पैसे कटने पर क्या करें?",
+      ]
+    : [
+        "Is this KYC message a scam?",
+        "I got a digital arrest call",
+        "What should I do after a wrong UPI payment?",
+      ];
+
   const offsetClass = isEmbedded ? "" : sidebarCollapsed ? "lg:left-[80px]" : "lg:left-[248px]";
 
   return (
@@ -498,21 +510,28 @@ export function AskFraudLens({ isEmbedded = false }: { isEmbedded?: boolean }) {
       {chatOpen ? (
         <section
           aria-label="Ask FraudLens"
-          className="fl-card flex h-[520px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden shadow-2xl"
+          className="fl-card flex h-[min(560px,calc(100vh-6rem))] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden shadow-2xl"
         >
           {/* Header with friendly robot icon + EN/HI toggle */}
-          <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-elevated px-3.5 py-2.5">
-            <div className="flex min-w-0 items-center gap-2">
-              <img
-                src="/brand/ask-robot.svg"
-                alt=""
-                width={26}
-                height={26}
-                className="shrink-0"
-              />
-              <span className="truncate font-heading text-sm font-semibold text-fg">
-                {hi ? "FraudLens AI" : "Ask FraudLens"}
-              </span>
+          <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-elevated/95 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-tint">
+                <img
+                  src="/brand/ask-robot.svg"
+                  alt=""
+                  width={24}
+                  height={24}
+                  className="shrink-0"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate font-heading text-sm font-semibold leading-tight text-fg">
+                  {hi ? "FraudLens सहायक" : "Ask FraudLens"}
+                </p>
+                <p className="truncate text-[11px] text-fg-muted">
+                  {hi ? "बोलें या लिखकर पूछें" : "Chat or speak · EN / हिन्दी"}
+                </p>
+              </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <div
@@ -605,57 +624,103 @@ export function AskFraudLens({ isEmbedded = false }: { isEmbedded?: boolean }) {
             </button>
           </div>
 
-          <div className="border-b border-border bg-surface-tint/40 px-4 py-1.5 text-[11px] text-fg-muted">
+          <div className="border-b border-border bg-surface-tint/30 px-4 py-2 text-[11px] leading-snug text-fg-muted">
             {hi
-              ? "कभी भी OTP, PIN या पासवर्ड साझा न करें। पैसे कट गए हों तो 1930 पर कॉल करें।"
+              ? "OTP, PIN या पासवर्ड कभी साझा न करें। पैसे कटने पर 1930 पर कॉल करें।"
               : "Never share OTP, PIN, or passwords. Call 1930 if money was lost."}
           </div>
 
           {tab === "chat" ? (
             <>
-              <div className="flex-1 space-y-3 overflow-y-auto p-4 text-sm">
+              <div className="flex-1 space-y-3.5 overflow-y-auto px-4 py-4">
                 {messages.length === 0 && !interimTranscript ? (
-                  <p className="text-xs leading-relaxed text-fg-muted">
-                    {hi
-                      ? "माइक दबाकर बोलें (हिंदी/English) या नीचे टाइप करें — किसी संदिग्ध संदेश, कॉल या भुगतान के बारे में पूछें।"
-                      : "Tap the mic to speak (en-IN / hi-IN) or type below about a suspicious message, call, or payment."}
-                  </p>
-                ) : null}
-                {messages.map((m, i) => (
-                  <div
-                    key={i}
-                    className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${
-                      m.role === "user"
-                        ? "ml-8 bg-primary text-primary-fg"
-                        : "mr-6 border border-border bg-bg text-fg"
-                    }`}
-                  >
-                    <p className="whitespace-pre-wrap">{m.text}</p>
-                    {m.role === "assistant" && m.aiUsed === false ? (
-                      <p className="mt-1 text-[10px] text-fg-muted">
-                        {hi ? "मानक सुरक्षा सलाह" : "Standard safety guidance"}
+                  <div className="space-y-4">
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-tint">
+                        <img src="/brand/ask-robot.svg" alt="" width={18} height={18} />
+                      </span>
+                      <div className="rounded-2xl rounded-tl-sm border border-border bg-bg/95 px-4 py-3 text-[13px] leading-[1.55] text-fg">
+                        {hi
+                          ? "नमस्ते! किसी संदिग्ध SMS, कॉल या भुगतान के बारे में पूछें — आप टाइप कर सकते हैं या माइक दबाकर बोल सकते हैं।"
+                          : "Hi! Ask about a suspicious SMS, call, or UPI payment. Type below or tap the mic to speak."}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 pl-9">
+                      <p className="text-[11px] font-medium text-fg-muted">
+                        {hi ? "जल्दी पूछें:" : "Try asking:"}
                       </p>
-                    ) : null}
-                  </div>
-                ))}
-                {interimTranscript ? (
-                  <div className="ml-8 rounded-xl border border-primary/40 bg-surface-tint/40 px-3.5 py-2 text-xs italic text-fg">
-                    {interimTranscript}
+                      <div className="flex flex-wrap gap-1.5">
+                        {quickPrompts.map((q) => (
+                          <button
+                            key={q}
+                            type="button"
+                            onClick={() => void submitQuestion(q, false)}
+                            className="fl-focus-ring rounded-full border border-border-strong bg-surface/90 px-3 py-1.5 text-left text-xs font-medium text-fg transition-colors hover:bg-surface-tint hover:text-primary"
+                          >
+                            {q}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 ) : null}
+
+                {messages.map((m, i) =>
+                  m.role === "user" ? (
+                    <div key={i} className="flex justify-end">
+                      <div className="max-w-[84%] rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-[13px] leading-[1.55] text-primary-fg shadow-xs">
+                        <p className="whitespace-pre-wrap break-words">{m.text}</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div key={i} className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-tint">
+                        <img src="/brand/ask-robot.svg" alt="" width={18} height={18} />
+                      </span>
+                      <div className="max-w-[86%] rounded-2xl rounded-tl-sm border border-border bg-bg/95 px-4 py-2.5 text-[13px] leading-[1.55] text-fg">
+                        <p className="whitespace-pre-wrap break-words">{m.text}</p>
+                        {m.aiUsed === false ? (
+                          <p className="mt-1.5 border-t border-border pt-1.5 text-[11px] text-fg-muted">
+                            {hi ? "मानक सुरक्षा सलाह" : "Standard safety guidance"}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                  )
+                )}
+
+                {interimTranscript ? (
+                  <div className="flex justify-end">
+                    <div className="max-w-[84%] rounded-2xl rounded-br-sm border border-primary/40 bg-surface-tint/50 px-4 py-2.5 text-[13px] italic leading-[1.55] text-fg">
+                      {interimTranscript}
+                    </div>
+                  </div>
+                ) : null}
+
                 {busy ? (
-                  <p className="text-xs text-fg-muted">{hi ? "सोच रहे हैं…" : "Thinking…"}</p>
+                  <div className="flex items-start gap-2.5">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-tint">
+                      <img src="/brand/ask-robot.svg" alt="" width={18} height={18} />
+                    </span>
+                    <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-tl-sm border border-border bg-bg/95 px-4 py-3 text-xs text-fg-muted">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary [animation-delay:150ms]" />
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary [animation-delay:300ms]" />
+                      <span className="ml-1">{hi ? "लिख रहे हैं…" : "Typing…"}</span>
+                    </div>
+                  </div>
                 ) : null}
                 <div ref={endRef} />
               </div>
 
               {voiceNote ? (
-                <p className="border-t border-border bg-bg px-4 py-2 text-[11px] text-amber-400">
+                <p className="border-t border-border bg-bg px-4 py-2 text-xs text-amber-400">
                   {voiceNote}
                 </p>
               ) : null}
 
-              <form onSubmit={handleSend} className="flex items-center gap-2 border-t border-border p-3">
+              <form onSubmit={handleSend} className="flex items-center gap-2 border-t border-border bg-surface-elevated/60 p-3">
                 <button
                   type="button"
                   onClick={handleMicToggle}
@@ -704,9 +769,9 @@ export function AskFraudLens({ isEmbedded = false }: { isEmbedded?: boolean }) {
                         : "Listening…"
                       : hi
                       ? "सवाल लिखें या बोलें…"
-                      : "Type or speak your question…"
+                      : "Ask a question…"
                   }
-                  className="fl-focus-ring h-10 flex-1 rounded-full border border-border bg-bg px-3.5 text-xs text-fg placeholder:text-fg-muted"
+                  className="fl-focus-ring h-10 flex-1 rounded-full border border-border bg-bg px-4 text-[13px] text-fg placeholder:text-fg-muted"
                 />
                 <button
                   type="submit"
@@ -720,84 +785,93 @@ export function AskFraudLens({ isEmbedded = false }: { isEmbedded?: boolean }) {
             </>
           ) : (
             <div className="flex flex-1 flex-col overflow-hidden">
-              {/* Saved voice messages list */}
-              <div className="flex-1 space-y-3 overflow-y-auto p-3 text-xs">
+              {/* Saved voice messages list styled as crisp messaging bubbles */}
+              <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 text-[13px]">
                 {!user ? (
-                  <div className="space-y-2 rounded-xl border border-border bg-bg p-4 text-center">
-                    <p className="text-fg-muted">
+                  <div className="space-y-3 rounded-2xl border border-border bg-bg/95 p-5 text-center">
+                    <p className="leading-relaxed text-fg-muted">
                       {hi
-                        ? "एन्क्रिप्टेड वॉइस संदेश भेजने और सुनने के लिए साइन इन करें।"
+                        ? "वॉइस संदेश भेजने और सुनने के लिए साइन इन करें।"
                         : "Sign in to record, send, play back, and delete encrypted voice messages."}
                     </p>
                     <Link
                       href={isEmbedded ? "/signin?embed=1" : "/signin"}
                       onClick={() => setChatOpen(false)}
-                      className="fl-focus-ring inline-flex h-8 items-center rounded-full bg-primary px-4 font-semibold text-primary-fg"
+                      className="fl-focus-ring inline-flex h-9 items-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-fg"
                     >
                       {hi ? "साइन इन" : "Sign in"}
                     </Link>
                   </div>
                 ) : vmLoading ? (
-                  <p className="text-fg-muted">{hi ? "लोड हो रहा है…" : "Loading voice messages…"}</p>
+                  <p className="text-xs text-fg-muted">{hi ? "लोड हो रहा है…" : "Loading voice messages…"}</p>
                 ) : voiceMessages.length === 0 ? (
-                  <p className="text-fg-muted">
+                  <p className="leading-relaxed text-fg-muted">
                     {hi
-                      ? "नीचे रिकॉर्ड बटन दबाएँ, सुनकर जांचें, फिर भेजें। सर्वर आपकी भाषा में टेक्स्ट व ऑडियो जवाब देगा।"
-                      : "Record a message below, preview it, then send. The server transcribes it and replies with text and audio in your language."}
+                      ? "नीचे रिकॉर्ड बटन दबाएँ, सुनकर जाँचें, फिर भेजें। जवाब आपकी भाषा में टेक्स्ट व ऑडियो में मिलेगा।"
+                      : "Record below, preview, then send. You'll get a text and audio reply in your language."}
                   </p>
                 ) : (
                   voiceMessages.map((vm) => (
-                    <div key={vm.id} className="space-y-2 rounded-xl border border-border bg-bg p-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="font-medium text-fg">{vm.transcript_masked}</p>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteVoiceMessage(vm.id)}
-                          aria-label={hi ? "वॉइस संदेश हटाएँ" : "Delete voice message"}
-                          title={hi ? "हटाएँ" : "Delete"}
-                          className="fl-focus-ring shrink-0 rounded-md p-1 text-fg-muted hover:bg-red-500/10 hover:text-red-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
+                    <div key={vm.id} className="space-y-2 border-b border-border/70 pb-3.5 last:border-b-0">
+                      {/* User turn */}
+                      <div className="flex justify-end">
+                        <div className="max-w-[88%] space-y-2 rounded-2xl rounded-br-sm bg-primary/90 px-3.5 py-2.5 text-primary-fg">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="leading-[1.5] break-words">{vm.transcript_masked}</p>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteVoiceMessage(vm.id)}
+                              aria-label={hi ? "वॉइस संदेश हटाएँ" : "Delete voice message"}
+                              title={hi ? "हटाएँ" : "Delete"}
+                              className="fl-focus-ring shrink-0 rounded-md p-1 text-primary-fg/80 hover:bg-white/15 hover:text-white"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                          {vm.has_user_audio ? (
+                            audioUrls[`${vm.id}:user`] ? (
+                              <audio controls src={audioUrls[`${vm.id}:user`]} className="h-8 w-full" />
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => void fetchClipUrl(vm.id, "user")}
+                                className="fl-focus-ring inline-flex h-7 items-center gap-1 rounded-full bg-white/15 px-2.5 text-[11px] font-medium text-white hover:bg-white/25"
+                              >
+                                <Volume2 className="h-3 w-3" aria-hidden="true" />
+                                <span>{hi ? "अपना ऑडियो चलाएँ" : "Play recording"}</span>
+                              </button>
+                            )
+                          ) : null}
+                        </div>
                       </div>
 
-                      {vm.has_user_audio ? (
-                        audioUrls[`${vm.id}:user`] ? (
-                          <audio controls src={audioUrls[`${vm.id}:user`]} className="h-8 w-full" />
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => void fetchClipUrl(vm.id, "user")}
-                            className="fl-focus-ring inline-flex h-7 items-center gap-1 rounded-full border border-border px-2.5 text-[11px] text-fg-muted hover:text-fg"
-                          >
-                            <Volume2 className="h-3 w-3" aria-hidden="true" />
-                            <span>{hi ? "अपना ऑडियो चलाएँ" : "Play your recording"}</span>
-                          </button>
-                        )
-                      ) : null}
-
-                      <p className="rounded-lg border border-border bg-surface p-2 leading-relaxed text-fg">
-                        {vm.reply_text}
-                      </p>
-
-                      {vm.has_reply_audio ? (
-                        audioUrls[`${vm.id}:reply`] ? (
-                          <audio controls src={audioUrls[`${vm.id}:reply`]} className="h-8 w-full" />
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => void fetchClipUrl(vm.id, "reply")}
-                            className="fl-focus-ring inline-flex h-7 items-center gap-1 rounded-full bg-surface-tint px-2.5 text-[11px] font-medium text-primary"
-                          >
-                            <Volume2 className="h-3 w-3" aria-hidden="true" />
-                            <span>{hi ? "जवाब का ऑडियो सुनें" : "Play reply audio"}</span>
-                          </button>
-                        )
-                      ) : vm.audio_reply_error ? (
-                        <p className="text-[10px] text-amber-400">
-                          {hi ? "ऑडियो जवाब उपलब्ध नहीं:" : "Audio reply unavailable:"} {vm.audio_reply_error}
-                        </p>
-                      ) : null}
+                      {/* Assistant turn */}
+                      <div className="flex items-start gap-2">
+                        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-tint">
+                          <img src="/brand/ask-robot.svg" alt="" width={16} height={16} />
+                        </span>
+                        <div className="max-w-[86%] space-y-2 rounded-2xl rounded-tl-sm border border-border bg-bg/95 px-3.5 py-2.5 text-fg">
+                          <p className="whitespace-pre-wrap leading-[1.55] break-words">{vm.reply_text}</p>
+                          {vm.has_reply_audio ? (
+                            audioUrls[`${vm.id}:reply`] ? (
+                              <audio controls src={audioUrls[`${vm.id}:reply`]} className="h-8 w-full" />
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => void fetchClipUrl(vm.id, "reply")}
+                                className="fl-focus-ring inline-flex h-7 items-center gap-1 rounded-full bg-surface-tint px-2.5 text-[11px] font-medium text-primary"
+                              >
+                                <Volume2 className="h-3 w-3" aria-hidden="true" />
+                                <span>{hi ? "जवाब सुनें" : "Play reply"}</span>
+                              </button>
+                            )
+                          ) : vm.audio_reply_error ? (
+                            <p className="text-[11px] text-amber-400">
+                              {hi ? "ऑडियो जवाब उपलब्ध नहीं:" : "Audio reply unavailable:"} {vm.audio_reply_error}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
                     </div>
                   ))
                 )}

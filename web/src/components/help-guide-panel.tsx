@@ -263,53 +263,77 @@ export function HelpGuidePanel() {
           </div>
         </div>
 
-        {/* Character + Step Content */}
+        {/* Slim progress bar */}
+        <div className="h-1 w-full bg-border">
+          <div
+            className="h-full bg-primary transition-all duration-300"
+            style={{ width: `${((stepIdx + 1) / HELP_STEPS.length) * 100}%` }}
+          />
+        </div>
+
+        {/* Character + Conversational Speech Bubble */}
         <div className="flex-1 space-y-5 overflow-y-auto p-5">
-          <div className="flex items-center justify-center rounded-2xl border border-border bg-bg py-4">
+          <div className="relative flex flex-col items-center justify-center rounded-2xl border border-border bg-bg/90 py-5">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute h-32 w-32 rounded-full bg-primary/15 blur-2xl"
+            />
             <img
               src="/brand/inspector.svg"
               alt={hi ? "fraudlens इंस्पेक्टर" : "fraudlens Inspector"}
-              width={150}
-              height={166}
-              className="h-40 w-auto"
+              width={140}
+              height={155}
+              className="relative z-10 h-36 w-auto"
             />
           </div>
 
-          <div className="space-y-2">
-            <h3 className="font-heading text-xl font-bold text-fg">
-              {hi ? step.titleHi : step.titleEn}
-            </h3>
-            {/* Live Captions */}
-            <p
-              aria-live="polite"
-              className="rounded-xl border border-border-strong bg-bg p-4 text-sm leading-relaxed text-fg"
-            >
-              {caption}
-            </p>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-heading text-lg font-bold tracking-tight text-fg">
+                {hi ? step.titleHi : step.titleEn}
+              </h3>
+            </div>
+
+            {/* Speech-bubble caption card for crisp readability */}
+            <div className="relative rounded-2xl border border-border-strong bg-bg/95 p-4 shadow-xs">
+              <span
+                aria-hidden="true"
+                className="absolute -top-2 left-8 h-3.5 w-3.5 rotate-45 border-l border-t border-border-strong bg-bg"
+              />
+              <p
+                aria-live="polite"
+                className="text-[14.5px] leading-[1.68] text-fg"
+              >
+                {caption}
+              </p>
+            </div>
             {voiceWarning ? (
-              <p className="text-[11px] text-amber-400">{voiceWarning}</p>
+              <p className="text-xs text-amber-400">{voiceWarning}</p>
             ) : null}
           </div>
 
           {/* Step quick-jump pills */}
-          <div className="flex flex-wrap gap-1.5">
-            {HELP_STEPS.map((s, idx) => (
-              <button
-                key={s.titleEn}
-                type="button"
-                onClick={() => {
-                  setStepIdx(idx);
-                  stopSpeech();
-                }}
-                className={`fl-focus-ring h-7 rounded-full border px-2.5 text-[11px] font-medium ${
-                  idx === stepIdx
-                    ? "border-primary bg-primary text-primary-fg"
-                    : "border-border bg-bg text-fg-muted hover:text-fg"
-                }`}
-              >
-                {idx + 1}
-              </button>
-            ))}
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="flex flex-wrap gap-1.5">
+              {HELP_STEPS.map((s, idx) => (
+                <button
+                  key={s.titleEn}
+                  type="button"
+                  onClick={() => {
+                    setStepIdx(idx);
+                    stopSpeech();
+                  }}
+                  aria-label={hi ? `चरण ${idx + 1}` : `Step ${idx + 1}`}
+                  className={`fl-focus-ring h-7 min-w-7 rounded-full border px-2 text-xs font-medium transition-colors ${
+                    idx === stepIdx
+                      ? "border-primary bg-primary text-primary-fg"
+                      : "border-border bg-bg text-fg-muted hover:border-border-strong hover:text-fg"
+                  }`}
+                >
+                  {idx + 1}
+                </button>
+              ))}
+            </div>
           </div>
 
           <Link
@@ -318,7 +342,7 @@ export function HelpGuidePanel() {
               stopSpeech();
               setHelpOpen(false);
             }}
-            className="fl-focus-ring inline-flex h-10 items-center gap-1.5 rounded-full bg-surface-tint px-4 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-fg"
+            className="fl-focus-ring inline-flex h-10 items-center gap-1.5 rounded-full bg-surface-tint px-4 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-fg"
           >
             <span>{hi ? step.ctaHi : step.ctaEn}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -42,20 +42,13 @@ export default function CallFlagsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    void fetch(`${API_BASE_URL}/calls/cache`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: OfflineCacheOut | null) => setCache(d))
-      .catch(() => null);
-  }, []);
-
-  const handleLookup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!query.trim()) return;
+  const runLookup = async (rawNumber: string) => {
+    const num = rawNumber.trim();
+    if (!num) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/calls/lookup?number=${encodeURIComponent(query.trim())}`);
+      const res = await fetch(`${API_BASE_URL}/calls/lookup?number=${encodeURIComponent(num)}`);
       if (!res.ok) throw new Error("Lookup failed");
       setLookup((await res.json()) as CallLookupOut);
     } catch {
@@ -63,6 +56,27 @@ export default function CallFlagsPage() {
     } finally {
       setBusy(false);
     }
+  };
+
+  useEffect(() => {
+    void fetch(`${API_BASE_URL}/calls/cache`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: OfflineCacheOut | null) => setCache(d))
+      .catch(() => null);
+
+    if (typeof window !== "undefined") {
+      const num = new URLSearchParams(window.location.search).get("number")?.trim();
+      if (num) {
+        setQuery(num);
+        void runLookup(num);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runLookup(query);
   };
 
   return (

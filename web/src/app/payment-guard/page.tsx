@@ -80,6 +80,18 @@ export default function PaymentGuardPage() {
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const upi = params.get("upi")?.trim();
+    const mode = params.get("mode")?.trim();
+    if (upi) setPayee(upi);
+    if (mode === "qr") {
+      const el = document.getElementById("payment-guard-qr");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, []);
+
   const stopCamera = useCallback(() => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
@@ -283,7 +295,7 @@ export default function PaymentGuardPage() {
       />
 
       {/* UPI QR Scan / Upload */}
-      <section className="fl-card space-y-4 p-6">
+      <section id="payment-guard-qr" className="fl-card scroll-mt-20 space-y-4 p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-2.5">
             {!scanning ? (

@@ -7,15 +7,12 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   ExternalLink,
-  FileText,
-  Mail,
-  MessageCircleQuestion,
   Newspaper,
   PhoneCall,
-  PhoneOff,
+  QrCode,
   SearchCheck,
   ShieldAlert,
-  ShieldCheck,
+  Wallet,
 } from "lucide-react";
 import { useAuth, useLang, useTheme } from "@/components/providers";
 import { API_BASE_URL } from "@/lib/api";
@@ -37,10 +34,15 @@ interface NewsItem {
 
 export default function HomePage() {
   const { t, lang } = useLang();
+  const hi = lang === "hi";
   const { resolved } = useTheme();
   const { isSignedIn } = useAuth();
   const router = useRouter();
+
   const [inputText, setInputText] = useState("");
+  const [quickScanText, setQuickScanText] = useState("");
+  const [quickUpi, setQuickUpi] = useState("");
+  const [quickNumber, setQuickNumber] = useState("");
   const [isMobile, setIsMobile] = useState(false);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [newsLoading, setNewsLoading] = useState(true);
@@ -71,33 +73,37 @@ export default function HomePage() {
     };
   }, []);
 
-  const featureIcons = [
-    <SearchCheck key="f0" className="h-5 w-5 text-primary" aria-hidden="true" />,
-    <Mail key="f1" className="h-5 w-5 text-primary" aria-hidden="true" />,
-    <ShieldCheck key="f2" className="h-5 w-5 text-primary" aria-hidden="true" />,
-    <PhoneOff key="f3" className="h-5 w-5 text-primary" aria-hidden="true" />,
-    <FileText key="f4" className="h-5 w-5 text-primary" aria-hidden="true" />,
-    <MessageCircleQuestion key="f5" className="h-5 w-5 text-primary" aria-hidden="true" />,
-  ];
-
-  const handleCheckSubmit = (e: React.FormEvent) => {
+  const handleHeroCheck = (e: React.FormEvent) => {
     e.preventDefault();
     const q = inputText.trim();
-    if (q) {
-      router.push(`/scan?q=${encodeURIComponent(q)}`);
-    } else {
-      router.push("/scan");
-    }
+    router.push(q ? `/scan?q=${encodeURIComponent(q)}` : "/scan");
+  };
+
+  const handleQuickScan = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = quickScanText.trim();
+    router.push(q ? `/scan?q=${encodeURIComponent(q)}` : "/scan");
+  };
+
+  const handleQuickUpi = (e: React.FormEvent) => {
+    e.preventDefault();
+    const upi = quickUpi.trim();
+    router.push(upi ? `/payment-guard?upi=${encodeURIComponent(upi)}` : "/payment-guard");
+  };
+
+  const handleQuickCall = (e: React.FormEvent) => {
+    e.preventDefault();
+    const num = quickNumber.trim();
+    router.push(num ? `/call-flags?number=${encodeURIComponent(num)}` : "/call-flags");
   };
 
   return (
     <div className="flex flex-col overflow-x-hidden">
-      {/* 1. CLEAN BALL LANDING HERO — no bottom card bar, no extra clutter around the orb */}
+      {/* 1. HERO — original CrystalizedBall component and exact props untouched */}
       <section
         className="fl-hero-aura relative flex min-h-[min(860px,calc(100vh-3.5rem))] w-full items-center justify-center overflow-hidden border-b border-border px-4 sm:px-6 lg:px-8"
         style={{ contain: "layout paint" }}
       >
-        {/* Animated WebGL2 orb layer — unchanged component and exact props */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center"
@@ -115,7 +121,7 @@ export default function HomePage() {
           />
         </div>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-[520px] flex-col items-center text-center">
+        <div className="relative z-10 mx-auto flex w-full max-w-[500px] flex-col items-center text-center">
           <h1 className="font-heading text-3xl font-bold leading-[1.08] tracking-tight text-fg sm:text-5xl">
             {t.hero.title}
           </h1>
@@ -137,8 +143,8 @@ export default function HomePage() {
           </div>
 
           <form
-            onSubmit={handleCheckSubmit}
-            className="mt-5 flex w-full max-w-[460px] items-center gap-2 rounded-full border border-border-strong bg-surface/95 p-1.5"
+            onSubmit={handleHeroCheck}
+            className="mt-5 flex w-full max-w-[440px] items-center gap-2 rounded-full border border-border-strong bg-surface/95 p-1.5"
           >
             <label htmlFor="hero-scan-input" className="sr-only">
               {t.hero.placeholder}
@@ -161,82 +167,230 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. REPORT & 1930 EMERGENCY */}
-      <section id="report-sos" className="mx-auto w-full max-w-6xl px-6 py-12 lg:px-8">
-        <div className="fl-card grid gap-8 p-6 sm:p-8 lg:grid-cols-2 lg:items-center">
-          <div className="space-y-4">
-            <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-red-500">
-              <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-              <span>1930 · National Cybercrime Helpline</span>
-            </p>
-            <h2 className="font-heading text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-              {t.reportSos.heading}
-            </h2>
-            <p className="text-sm text-fg-muted sm:text-base">{t.reportSos.subheading}</p>
+      {/* 2. STAGGERED INTERACTIVE QUICK CHECKS (replaces former News slot) */}
+      <section id="quick-checks" className="mx-auto w-full max-w-5xl px-5 py-16 sm:px-8">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
+          <h2 className="font-heading text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+            {hi ? "तुरंत जाँच" : "Quick checks"}
+          </h2>
+          <p className="text-xs text-fg-muted">
+            {hi ? "कोई भी टूल चुनते ही उसका पेज खुलेगा।" : "Pick a tool to open it."}
+          </p>
+        </div>
 
-            <div className="flex flex-wrap gap-3 pt-1">
-              <a
-                href="tel:1930"
-                className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full bg-red-700 px-5 text-sm font-semibold text-white hover:bg-red-600"
-              >
-                <PhoneCall className="h-4 w-4" aria-hidden="true" />
-                <span>{t.reportSos.sosBtnLabel}</span>
-              </a>
+        <div className="space-y-5">
+          {/* 1. Left — Scan Message / Link */}
+          <article className="fl-card max-w-[560px] p-5 transition-colors hover:border-border-strong">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-tint text-primary">
+                  <SearchCheck className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-heading text-base font-semibold text-fg">
+                    {hi ? "मैसेज व लिंक जाँच" : "Message & link check"}
+                  </h3>
+                  <p className="text-xs text-fg-muted">
+                    {hi ? "SMS, ईमेल या संदिग्ध लिंक" : "SMS, email, or suspicious link"}
+                  </p>
+                </div>
+              </div>
               <Link
-                href="/report"
-                className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover"
+                href="/scan"
+                className="fl-focus-ring shrink-0 text-xs font-medium text-primary hover:underline"
               >
-                <span>{t.reportSos.reportBuilderCta}</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                {hi ? "खोलें →" : "Open →"}
               </Link>
-              <a
-                href="https://cybercrime.gov.in"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="fl-focus-ring inline-flex h-11 items-center gap-2 rounded-full border border-border bg-bg px-5 text-sm font-semibold text-fg hover:border-border-strong"
-              >
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                <span>{t.reportSos.portalLinkLabel}</span>
-              </a>
             </div>
-            <p className="text-xs text-fg-muted">{t.reportSos.disclaimer}</p>
-          </div>
+            <form onSubmit={handleQuickScan} className="mt-4 flex flex-col gap-2 sm:flex-row">
+              <label htmlFor="home-quick-scan" className="sr-only">
+                {hi ? "मैसेज या लिंक पेस्ट करें" : "Paste message or link"}
+              </label>
+              <input
+                id="home-quick-scan"
+                type="text"
+                value={quickScanText}
+                onChange={(e) => setQuickScanText(e.target.value)}
+                placeholder={hi ? "मैसेज या लिंक पेस्ट करें…" : "Paste message or link…"}
+                className="fl-focus-ring h-10 min-w-0 flex-1 rounded-xl border border-border bg-bg/90 px-3.5 text-sm text-fg placeholder:text-fg-muted"
+              />
+              <button
+                type="submit"
+                className="fl-focus-ring inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover"
+              >
+                {t.hero.checkBtn}
+              </button>
+            </form>
+          </article>
 
-          <div className="rounded-xl border border-border bg-bg p-6">
-            <h3 className="font-heading text-base font-semibold text-fg">
-              {t.reportSos.checklistTitle}
-            </h3>
-            <ol className="mt-4 space-y-3 text-sm leading-relaxed text-fg-muted">
-              {t.reportSos.checklist.map((item, idx) => (
-                <li key={item} className="flex gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-tint text-xs font-semibold text-primary">
-                    {idx + 1}
-                  </span>
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+          {/* 2. Slightly below & stepped right — Payment Guard (UPI ID or QR) */}
+          <article className="fl-card max-w-[580px] p-5 transition-colors hover:border-border-strong md:ml-16">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-tint text-primary">
+                  <Wallet className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-heading text-base font-semibold text-fg">
+                    {hi ? "पेमेंट गार्ड" : "Payment Guard"}
+                  </h3>
+                  <p className="text-xs text-fg-muted">
+                    {hi ? "भुगतान से पहले QR स्कैन करें या UPI ID लिखें" : "Scan a UPI QR or enter a UPI ID before paying"}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/payment-guard"
+                className="fl-focus-ring shrink-0 text-xs font-medium text-primary hover:underline"
+              >
+                {hi ? "खोलें →" : "Open →"}
+              </Link>
+            </div>
+            <form onSubmit={handleQuickUpi} className="mt-4 flex flex-col gap-2 sm:flex-row">
+              <label htmlFor="home-quick-upi" className="sr-only">
+                {hi ? "UPI ID लिखें" : "Enter UPI ID"}
+              </label>
+              <input
+                id="home-quick-upi"
+                type="text"
+                value={quickUpi}
+                onChange={(e) => setQuickUpi(e.target.value)}
+                placeholder={hi ? "name@okaxis या merchant@upi" : "name@okaxis or merchant@upi"}
+                className="fl-focus-ring h-10 min-w-0 flex-1 rounded-xl border border-border bg-bg/90 px-3.5 text-sm text-fg placeholder:text-fg-muted"
+              />
+              <Link
+                href="/payment-guard?mode=qr"
+                className="fl-focus-ring inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-bg/80 px-4 text-sm font-medium text-fg hover:bg-surface-elevated"
+              >
+                <QrCode className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span>{hi ? "QR स्कैन" : "Scan QR"}</span>
+              </Link>
+              <button
+                type="submit"
+                className="fl-focus-ring inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover"
+              >
+                {t.hero.checkBtn}
+              </button>
+            </form>
+          </article>
+
+          {/* 3. Back left — Call Flags */}
+          <article className="fl-card max-w-[560px] p-5 transition-colors hover:border-border-strong">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-tint text-primary">
+                  <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-heading text-base font-semibold text-fg">
+                    {t.nav.callFlags}
+                  </h3>
+                  <p className="text-xs text-fg-muted">
+                    {hi ? "अनजान नंबर की जाँच करें" : "Look up an unknown phone number"}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/call-flags"
+                className="fl-focus-ring shrink-0 text-xs font-medium text-primary hover:underline"
+              >
+                {hi ? "खोलें →" : "Open →"}
+              </Link>
+            </div>
+            <form onSubmit={handleQuickCall} className="mt-4 flex flex-col gap-2 sm:flex-row">
+              <label htmlFor="home-quick-call" className="sr-only">
+                {hi ? "फ़ोन नंबर लिखें" : "Enter phone number"}
+              </label>
+              <input
+                id="home-quick-call"
+                type="tel"
+                value={quickNumber}
+                onChange={(e) => setQuickNumber(e.target.value)}
+                placeholder="+91 98XXXXXXXX"
+                className="fl-focus-ring h-10 min-w-0 flex-1 rounded-xl border border-border bg-bg/90 px-3.5 text-sm text-fg placeholder:text-fg-muted"
+              />
+              <button
+                type="submit"
+                className="fl-focus-ring inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover"
+              >
+                {hi ? "नंबर जाँचें" : "Check number"}
+              </button>
+            </form>
+          </article>
+
+          {/* 4. Stepped right — Victim Help / 1930 */}
+          <article className="fl-card max-w-[540px] border-red-500/25 p-5 md:ml-28">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/15 text-red-500">
+                  <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-heading text-base font-semibold text-fg">
+                    {hi ? "पैसे कट गए?" : "Lost money?"}
+                  </h3>
+                  <p className="text-xs text-fg-muted">
+                    {hi ? "पहले 1930 पर कॉल करें, फिर शिकायत रिपोर्ट बनाएँ।" : "Call 1930 first, then prepare your report."}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href="tel:1930"
+                  className="fl-focus-ring inline-flex h-9 items-center gap-1.5 rounded-full bg-red-700 px-4 text-xs font-semibold text-white hover:bg-red-600"
+                >
+                  <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>1930</span>
+                </a>
+                <Link
+                  href="/report"
+                  className="fl-focus-ring inline-flex h-9 items-center gap-1.5 rounded-full border border-border-strong bg-bg/80 px-4 text-xs font-semibold text-fg hover:bg-surface-elevated"
+                >
+                  <span>{hi ? "रिपोर्ट बनाएँ" : "Build report"}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        {/* Quiet single-line links to other real pages */}
+        <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-5 text-xs text-fg-muted">
+          <span className="font-medium text-fg">{hi ? "अन्य" : "More"}</span>
+          <Link href="/learn" className="hover:text-fg hover:underline">
+            {hi ? "ठगी समझें" : "Learn"}
+          </Link>
+          <Link href="/resources" className="hover:text-fg hover:underline">
+            {hi ? "सरकारी वीडियो" : "Resources"}
+          </Link>
+          <Link href="/risk-profile" className="hover:text-fg hover:underline">
+            {hi ? "जोखिम प्रोफ़ाइल" : "Risk profile"}
+          </Link>
+          <Link href="/family" className="hover:text-fg hover:underline">
+            {hi ? "फ़ैमिली प्रोटेक्ट" : "Family protect"}
+          </Link>
+          <Link href="/history" className="hover:text-fg hover:underline">
+            {t.nav.history}
+          </Link>
         </div>
       </section>
 
-      {/* 4. INDIA CYBER FRAUD NEWS */}
-      <section id="news-portal" className="border-t border-border bg-surface/40">
-        <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8">
+      {/* 3. SCAM NEWS — moved to the very bottom (replaces removed "Clear protection against everyday scams") */}
+      <section id="news-portal" className="border-t border-border">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
           <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
-                <Newspaper className="h-4 w-4" aria-hidden="true" />
-                <span>{lang === "hi" ? "भारत के ताज़ा अलर्ट" : "Latest India Alerts"}</span>
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{hi ? "ताज़ा खबरें" : "Recent reports"}</span>
               </div>
               <h2 className="font-heading text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {t.news.heading}
               </h2>
-              <p className="max-w-2xl text-sm text-fg-muted sm:text-base">{t.news.subheading}</p>
             </div>
             <Link
               href="/news"
-              className="fl-focus-ring inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface px-4 text-xs font-semibold text-fg hover:border-border-strong"
+              className="fl-focus-ring inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface/85 px-4 text-xs font-medium text-fg hover:border-border-strong"
             >
               <span>{t.news.viewAll}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -245,7 +399,7 @@ export default function HomePage() {
 
           {newsLoading ? (
             <p className="text-sm text-fg-muted">
-              {lang === "hi" ? "ताज़ा समाचार लोड हो रहे हैं…" : "Loading latest reports…"}
+              {hi ? "खबरें लोड हो रही हैं…" : "Loading latest reports…"}
             </p>
           ) : news.length === 0 ? (
             <div className="fl-card p-6 text-sm text-fg-muted">
@@ -255,7 +409,10 @@ export default function HomePage() {
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {news.map((item) => (
-                <article key={item.id} className="fl-card flex flex-col justify-between gap-4 p-5">
+                <article
+                  key={item.id}
+                  className="fl-card flex flex-col justify-between gap-4 p-5 transition-colors hover:border-border-strong"
+                >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2 text-xs text-fg-muted">
                       <span className="truncate font-medium text-primary">{item.source_name}</span>
@@ -268,7 +425,7 @@ export default function HomePage() {
                     </h3>
                     {item.summary_en && !item.summary_en.startsWith("Open the original") ? (
                       <p className="line-clamp-3 text-sm leading-relaxed text-fg-muted">
-                        {lang === "hi" && item.summary_hi ? item.summary_hi : item.summary_en}
+                        {hi && item.summary_hi ? item.summary_hi : item.summary_en}
                       </p>
                     ) : null}
                   </div>
@@ -276,7 +433,7 @@ export default function HomePage() {
                     href={item.source_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="fl-focus-ring inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                    className="fl-focus-ring inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
                   >
                     <span>{t.news.readSource}</span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -285,31 +442,9 @@ export default function HomePage() {
               ))}
             </div>
           )}
-          <p className="mt-6 text-xs text-fg-muted">{t.news.neverInventNote}</p>
-        </div>
-      </section>
-
-      {/* 5. "Clear protection against everyday scams" MOVED TO THE VERY BOTTOM ABOVE FOOTER */}
-      <section id="features" className="border-t border-border">
-        <div className="mx-auto w-full max-w-6xl px-6 py-16 lg:px-8">
-          <div className="mb-10 max-w-2xl space-y-2">
-            <h2 className="font-heading text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-              {t.features.heading}
-            </h2>
-            <p className="text-sm text-fg-muted sm:text-base">{t.features.subheading}</p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {t.features.items.map((item, idx) => (
-              <article key={item.title} className="fl-card flex flex-col gap-3 p-6">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-tint">
-                  {featureIcons[idx]}
-                </span>
-                <h3 className="font-heading text-base font-semibold text-fg">{item.title}</h3>
-                <p className="text-sm leading-relaxed text-fg-muted">{item.desc}</p>
-              </article>
-            ))}
-          </div>
+          <p className="mt-6 text-xs text-fg-muted">
+            {hi ? "कोई भी जाँच पूरी सुरक्षा की गारंटी नहीं देती।" : "No check can guarantee safety."}
+          </p>
         </div>
       </section>
     </div>

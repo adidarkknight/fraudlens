@@ -65,16 +65,19 @@ export function Sidebar({ isEmbedded = false }: { isEmbedded?: boolean }) {
   const primaryItems: NavItem[] = [
     { href: "/", label: t.nav.home, icon: Home },
     { href: "/scan", label: t.nav.scan, icon: ScanSearch },
-    { href: "/learn", label: hi ? "सीखें (स्कैम कहानियाँ)" : "Learn", icon: GraduationCap },
+    { href: "/call-flags", label: t.nav.callFlags, icon: PhoneCall },
+    { href: "/payment-guard", label: hi ? "पेमेंट गार्ड" : "Payment Guard", icon: Wallet },
+    { href: "/report", label: hi ? "पीड़ित सहायता 1930" : "Victim Help 1930", icon: ShieldAlert },
+    { href: "/history", label: t.nav.history, icon: History },
+    { label: t.nav.chat, icon: MessageCircleQuestion, action: () => setChatOpen(!chatOpen) },
+    { href: "/resources", label: hi ? "संसाधन" : "Resources", icon: PlaySquare },
+    { href: "/learn", label: hi ? "सीखें" : "Learn", icon: GraduationCap },
+    { href: "/news", label: t.nav.news, icon: Newspaper },
+  ];
+
+  const moreItems: NavItem[] = [
     { href: "/risk-profile", label: hi ? "जोखिम प्रोफ़ाइल" : "Risk Profile", icon: Gauge },
     { href: "/family", label: hi ? "फ़ैमिली प्रोटेक्ट" : "Family Protect", icon: Users },
-    { href: "/payment-guard", label: hi ? "पेमेंट गार्ड व QR" : "Payment Guard", icon: Wallet },
-    { href: "/call-flags", label: t.nav.callFlags, icon: PhoneCall },
-    { label: t.nav.chat, icon: MessageCircleQuestion, action: () => setChatOpen(!chatOpen) },
-    { href: "/resources", label: hi ? "संसाधन व वीडियो" : "Resources", icon: PlaySquare },
-    { href: "/news", label: t.nav.news, icon: Newspaper },
-    { href: "/history", label: t.nav.history, icon: History },
-    { href: "/report", label: hi ? "शिकायत सहायता / 1930" : "Victim Help / 1930", icon: ShieldAlert },
   ];
 
   const adminItems: NavItem[] = isAdmin
@@ -135,6 +138,39 @@ export function Sidebar({ isEmbedded = false }: { isEmbedded?: boolean }) {
           </Link>
         );
       })}
+
+      {moreItems.length > 0 ? (
+        <div className="mt-4 border-t border-border pt-4">
+          {!isCollapsed ? (
+            <p className="mb-2 px-3 text-[11px] font-medium uppercase tracking-wider text-fg-muted">
+              {hi ? "अन्य" : "More"}
+            </p>
+          ) : null}
+          <div className="space-y-1">
+            {moreItems.map((item) => {
+              const Icon = item.icon;
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={isEmbedded ? `${item.href}?embed=1` : item.href!}
+                  title={isCollapsed ? item.label : undefined}
+                  className={`fl-focus-ring flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+                    isCollapsed ? "justify-center px-0" : ""
+                  } ${
+                    active
+                      ? "bg-surface-tint text-primary"
+                      : "text-fg-muted hover:bg-surface-elevated hover:text-fg"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden={true} />
+                  {!isCollapsed ? <span className="truncate">{item.label}</span> : null}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       {adminItems.length > 0 ? (
         <div className="mt-4 border-t border-border pt-4">
