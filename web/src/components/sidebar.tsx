@@ -70,12 +70,12 @@ export function Sidebar({ isEmbedded = false }: { isEmbedded?: boolean }) {
     { href: "/report", label: hi ? "पीड़ित सहायता 1930" : "Victim Help 1930", icon: ShieldAlert },
     { href: "/history", label: t.nav.history, icon: History },
     { label: t.nav.chat, icon: MessageCircleQuestion, action: () => setChatOpen(!chatOpen) },
-    { href: "/resources", label: hi ? "संसाधन" : "Resources", icon: PlaySquare },
-    { href: "/learn", label: hi ? "सीखें" : "Learn", icon: GraduationCap },
-    { href: "/news", label: t.nav.news, icon: Newspaper },
   ];
 
   const moreItems: NavItem[] = [
+    { href: "/resources", label: hi ? "संसाधन" : "Resources", icon: PlaySquare },
+    { href: "/learn", label: hi ? "सीखें" : "Learn", icon: GraduationCap },
+    { href: "/news", label: t.nav.news, icon: Newspaper },
     { href: "/risk-profile", label: hi ? "जोखिम प्रोफ़ाइल" : "Risk Profile", icon: Gauge },
     { href: "/family", label: hi ? "फ़ैमिली प्रोटेक्ट" : "Family Protect", icon: Users },
   ];

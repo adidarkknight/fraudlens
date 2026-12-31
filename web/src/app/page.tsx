@@ -167,8 +167,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. STAGGERED INTERACTIVE QUICK CHECKS (replaces former News slot) */}
-      <section id="quick-checks" className="mx-auto w-full max-w-5xl px-5 py-16 sm:px-8">
+      {/* 2. ALTERNATING LEFT-MOST / RIGHT-MOST INTERACTIVE QUICK CHECKS */}
+      <section id="quick-checks" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <h2 className="font-heading text-2xl font-bold tracking-tight text-fg sm:text-3xl">
             {hi ? "तुरंत जाँच" : "Quick checks"}
@@ -178,9 +178,9 @@ export default function HomePage() {
           </p>
         </div>
 
-        <div className="space-y-5">
-          {/* 1. Left — Scan Message / Link */}
-          <article className="fl-card max-w-[560px] p-5 transition-colors hover:border-border-strong">
+        <div className="flex flex-col space-y-6">
+          {/* 1. Left-most — Scan Message / Link */}
+          <article className="fl-card w-full max-w-[540px] p-5 transition-colors hover:border-border-strong md:mr-auto">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-tint text-primary">
@@ -223,8 +223,8 @@ export default function HomePage() {
             </form>
           </article>
 
-          {/* 2. Slightly below & stepped right — Payment Guard (UPI ID or QR) */}
-          <article className="fl-card max-w-[580px] p-5 transition-colors hover:border-border-strong md:ml-16">
+          {/* 2. Right-most — Payment Guard (UPI ID or QR) */}
+          <article className="fl-card w-full max-w-[560px] p-5 transition-colors hover:border-border-strong md:ml-auto">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-tint text-primary">
@@ -274,8 +274,8 @@ export default function HomePage() {
             </form>
           </article>
 
-          {/* 3. Back left — Call Flags */}
-          <article className="fl-card max-w-[560px] p-5 transition-colors hover:border-border-strong">
+          {/* 3. Left-most — Call Flags */}
+          <article className="fl-card w-full max-w-[540px] p-5 transition-colors hover:border-border-strong md:mr-auto">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-tint text-primary">
@@ -318,8 +318,8 @@ export default function HomePage() {
             </form>
           </article>
 
-          {/* 4. Stepped right — Victim Help / 1930 */}
-          <article className="fl-card max-w-[540px] border-red-500/25 p-5 md:ml-28">
+          {/* 4. Right-most — Victim Help / 1930 */}
+          <article className="fl-card w-full max-w-[540px] border-red-500/25 p-5 md:ml-auto">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/15 text-red-500">
@@ -352,26 +352,6 @@ export default function HomePage() {
               </div>
             </div>
           </article>
-        </div>
-
-        {/* Quiet single-line links to other real pages */}
-        <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-5 text-xs text-fg-muted">
-          <span className="font-medium text-fg">{hi ? "अन्य" : "More"}</span>
-          <Link href="/learn" className="hover:text-fg hover:underline">
-            {hi ? "ठगी समझें" : "Learn"}
-          </Link>
-          <Link href="/resources" className="hover:text-fg hover:underline">
-            {hi ? "सरकारी वीडियो" : "Resources"}
-          </Link>
-          <Link href="/risk-profile" className="hover:text-fg hover:underline">
-            {hi ? "जोखिम प्रोफ़ाइल" : "Risk profile"}
-          </Link>
-          <Link href="/family" className="hover:text-fg hover:underline">
-            {hi ? "फ़ैमिली प्रोटेक्ट" : "Family protect"}
-          </Link>
-          <Link href="/history" className="hover:text-fg hover:underline">
-            {t.nav.history}
-          </Link>
         </div>
       </section>
 

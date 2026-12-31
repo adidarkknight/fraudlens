@@ -144,11 +144,11 @@ export const dictionaries: Record<Lang, Dictionary> = {
     },
     hero: {
       eyebrow: "",
-      title: "Spot scams before you pay",
+      title: "Spot the scam before your money leaves",
       subtitle: "",
-      placeholder: "Paste a message or link",
+      placeholder: "Paste a suspicious message or link…",
       checkBtn: "Check",
-      primaryCta: "Open Scan",
+      primaryCta: "Try FraudLens",
       secondaryCta: "1930",
       helperNote: "No check can guarantee safety. Links are never opened on your device.",
       quickCards: [
@@ -314,11 +314,11 @@ export const dictionaries: Record<Lang, Dictionary> = {
     },
     hero: {
       eyebrow: "",
-      title: "पैसे भेजने से पहले ठगी पहचानें",
+      title: "पैसा जाने से पहले स्कैम को पहचानें",
       subtitle: "",
-      placeholder: "मैसेज या लिंक पेस्ट करें",
+      placeholder: "संदिग्ध संदेश या लिंक पेस्ट करें…",
       checkBtn: "जाँचें",
-      primaryCta: "स्कैन खोलें",
+      primaryCta: "FraudLens आज़माएँ",
       secondaryCta: "1930",
       helperNote: "कोई भी जाँच पूरी सुरक्षा की गारंटी नहीं देती। लिंक आपके डिवाइस पर नहीं खोले जाते।",
       quickCards: [
