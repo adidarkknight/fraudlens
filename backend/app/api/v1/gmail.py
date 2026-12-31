@@ -18,6 +18,8 @@ from app.models.entities import (
     ConsentScope,
     ConsentState,
     GmailConnection,
+    GmailFraudAlert,
+    GmailSeenMessage,
     RiskResult,
     Scan,
     ScanSource,
@@ -438,8 +440,10 @@ async def disconnect_gmail(
 
         db.delete(conn)
 
-    # Delete stored Gmail scan verdicts for this user
+    # Delete stored Gmail scan verdicts, fraud alerts, and seen message hashes for this user
     db.query(Scan).filter(Scan.user_id == current_user.id, Scan.source == ScanSource.GMAIL).delete()
+    db.query(GmailFraudAlert).filter(GmailFraudAlert.user_id == current_user.id).delete()
+    db.query(GmailSeenMessage).filter(GmailSeenMessage.user_id == current_user.id).delete()
 
     consent = db.query(Consent).filter(Consent.user_id == current_user.id, Consent.scope == ConsentScope.GMAIL_SCAN).first()
     if consent:

@@ -15,6 +15,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useAuth, useLang, useTheme } from "@/components/providers";
+import { HomeGmailDashboard } from "@/components/home-gmail-dashboard";
 import { API_BASE_URL } from "@/lib/api";
 
 const CrystalizedBall = dynamic(
@@ -167,8 +168,11 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. ALTERNATING LEFT-MOST / RIGHT-MOST INTERACTIVE QUICK CHECKS */}
-      <section id="quick-checks" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8">
+      {/* 2. BROAD GMAIL ALERTS DASHBOARD (clean header, no subheading) */}
+      <HomeGmailDashboard />
+
+      {/* 3. ALTERNATING LEFT-MOST / RIGHT-MOST INTERACTIVE QUICK CHECKS (shifted lower) */}
+      <section id="quick-checks" className="mx-auto w-full max-w-6xl px-5 pt-16 pb-16 sm:px-8">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <h2 className="font-heading text-2xl font-bold tracking-tight text-fg sm:text-3xl">
             {hi ? "तुरंत जाँच" : "Quick checks"}
