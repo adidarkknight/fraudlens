@@ -17,34 +17,34 @@ interface HelpStep {
 
 const HELP_STEPS: HelpStep[] = [
   {
-    titleEn: "Welcome to fraudlens",
-    titleHi: "fraudlens में आपका स्वागत है",
+    titleEn: "Welcome to FraudLens",
+    titleHi: "FraudLens में आपका स्वागत है",
     captionEn:
-      "I am your fraudlens inspector. I help you pause, scan suspicious messages or links, verify UPI QR names, and act quickly before money leaves your account.",
+      "Hey there, I'm your FraudLens guide. Think of me as a friend sitting next to you to help you pause and check things before you send any money.",
     captionHi:
-      "मैं आपका fraudlens इंस्पेक्टर हूँ। मैं संदिग्ध संदेशों या लिंक की जाँच, UPI QR नाम सत्यापन और धोखाधड़ी के समय तुरंत कदम उठाने में आपकी मदद करता हूँ।",
+      "नमस्ते, मैं आपका FraudLens गाइड हूँ। कोई भी पैसा भेजने से पहले रुककर जाँच करने में मैं आपके साथ हूँ।",
     href: "/",
     ctaEn: "Home",
     ctaHi: "होम",
   },
   {
-    titleEn: "1. Scan SMS, links & Gmail",
-    titleHi: "1. SMS, लिंक और Gmail जाँच",
+    titleEn: "1. Scan and Gmail Alerts",
+    titleHi: "1. स्कैन और Gmail अलर्ट",
     captionEn:
-      "Open Scan from the sidebar. Paste any SMS, WhatsApp text, or link. Sensitive OTPs, card numbers, Aadhaar, and PAN are masked before AI analysis, and risky links are never opened on your device.",
+      "Let's start with messages and emails. To check a text message or link, open Scan from the left menu, paste it in, and tap Check now. We hide sensitive numbers like passcodes and Aadhaar before checking, and we never open risky links on your device. Now this part is really important. Open Gmail Alerts from the left menu and tap Connect Gmail. Google will ask for read only access, so we can only read emails to check them and can never send or delete anything. Once you're connected, we look through your latest twenty inbox emails, skipping any we've already checked, and inspect the sender, links, attachments, and even QR codes inside images. If something looks risky, we flag it as medium or high risk. High risk means we spotted strong warning signs like a fake lookalike sender or a dangerous link. You'll see all flagged emails right there in Gmail Alerts. Open any one of them, and I'll show you why it was flagged, the warning signs we found, what could happen, and what to do next. For example, imagine an email saying your bank account will be blocked tonight with a QR code to update your details. You'll see it flagged there with the hidden link shown safely so you can't tap it by mistake. Don't click the link, scan the QR code, or reply with your PIN or password. Instead, open your bank's official app yourself or delete the email.",
     captionHi:
-      "साइडबार से स्कैन खोलें और कोई भी SMS, संदेश या लिंक पेस्ट करें। OTP, कार्ड, आधार और PAN जाँच से पहले छिपाए जाते हैं और संदिग्ध लिंक कभी नहीं खोले जाते।",
+      "आइए संदेश और ईमेल से शुरुआत करते हैं। किसी संदेश या लिंक की जाँच के लिए बाएँ मेन्यू से स्कैन खोलें, टेक्स्ट पेस्ट करें और अभी जाँचें दबाएँ। जाँच से पहले OTP और आधार जैसे नंबर छिपाए जाते हैं और संदिग्ध लिंक कभी नहीं खोले जाते। अब Gmail वाला हिस्सा बहुत ज़रूरी है। बाएँ मेन्यू से Gmail अलर्ट खोलें और Gmail जोड़ें दबाएँ। Google केवल पढ़ने की अनुमति माँगेगा, यानी हम कभी ईमेल भेज या हटा नहीं सकते। जुड़ने के बाद हम आपके इनबॉक्स के ताज़ा बीस ईमेल देखते हैं, प्रेषक, लिंक, अटैचमेंट और तस्वीरों के QR कोड भी जाँचते हैं। जोखिम मिलने पर ईमेल को मध्यम या उच्च जोखिम के रूप में फ़्लैग किया जाता है। उच्च जोखिम का मतलब है कि नकली प्रेषक या खतरनाक लिंक जैसे बड़े संकेत मिले हैं। ये सभी फ़्लैग किए गए ईमेल आपको Gmail अलर्ट में दिखेंगे। किसी भी ईमेल को खोलने पर दिखेगा कि वह क्यों फ़्लैग हुआ, क्या खतरे हैं और आगे क्या करना है। उदाहरण के लिए, अगर कोई ईमेल कहे कि आपका खाता आज रात बंद हो जाएगा और QR कोड दे, तो हम उसे वहीं फ़्लैग कर देंगे और छिपा हुआ लिंक बिना क्लिक होने लायक दिखाएँगे। ऐसे में लिंक न दबाएँ, QR स्कैन न करें और PIN या पासवर्ड न भेजें। खुद अपने बैंक का आधिकारिक ऐप खोलें या ईमेल हटा दें।",
     href: "/scan",
     ctaEn: "Go to Scan",
     ctaHi: "स्कैन खोलें",
   },
   {
-    titleEn: "2. Payment Guard & QR Announcer",
-    titleHi: "2. पेमेंट गार्ड और QR अनाउंसर",
+    titleEn: "2. Payment Guard",
+    titleHi: "2. पेमेंट गार्ड",
     captionEn:
-      "Scan or upload a UPI QR to see and hear the payee name, UPI ID, and amount. When payment risk hits 70 percent or higher, Payment Guard asks three yes or no safety questions and requests biometric verification. Remember: QR names are unverified.",
+      "Before you pay with a QR code, open Payment Guard. You can scan a QR code with your camera or upload a photo of it, and we'll show and read out the name, payment ID, and amount. A QR name isn't verified, so always match it inside your payment app. If our check scores seventy percent or higher, we'll pause and ask three quick yes or no questions and a lock screen check before you decide.",
     captionHi:
-      "UPI QR स्कैन या अपलोड करें और नाम, UPI ID व राशि सुनें। जोखिम 70 प्रतिशत या अधिक होने पर तीन हाँ/नहीं सवाल और बायोमेट्रिक पुष्टि माँगी जाती है। QR नाम असत्यापित होता है।",
+      "QR कोड से भुगतान करने से पहले पेमेंट गार्ड खोलें। आप कैमरे से स्कैन कर सकते हैं या फ़ोटो अपलोड कर सकते हैं, और हम नाम, UPI ID और राशि दिखाएँगे व बोलकर सुनाएँगे। QR का नाम सत्यापित नहीं होता, इसलिए अपने पेमेंट ऐप में नाम ज़रूर मिलाएँ। जोखिम सत्तर प्रतिशत या ज़्यादा होने पर हम तीन छोटे सवाल पूछते हैं और फ़ोन लॉक पुष्टि माँगते हैं।",
     href: "/payment-guard",
     ctaEn: "Open Payment Guard",
     ctaHi: "पेमेंट गार्ड खोलें",
@@ -53,53 +53,53 @@ const HELP_STEPS: HelpStep[] = [
     titleEn: "3. Call Flags",
     titleHi: "3. कॉल फ़्लैग",
     captionEn:
-      "Look up unfamiliar phone numbers against reported scam patterns and community reports before calling back. FraudLens never records call audio or claims live caller location.",
+      "Got a missed call from an unfamiliar number? Open Call Flags and enter the number before you call back. We check it against reported scam patterns and community reports. We never record call audio, and we only show reported regions, never anyone's live location.",
     captionHi:
-      "वापस कॉल करने से पहले अनजान नंबर की रिपोर्ट और पैटर्न जाँचें। FraudLens कॉल ऑडियो रिकॉर्ड नहीं करता और न ही लाइव लोकेशन का दावा करता है।",
+      "क्या किसी अनजान नंबर से मिस्ड कॉल आई है? वापस कॉल करने से पहले कॉल फ़्लैग खोलकर नंबर जाँचें। हम इसे रिपोर्ट किए गए स्कैम पैटर्न और लोगों की रिपोर्ट से मिलाते हैं। हम कभी कॉल ऑडियो रिकॉर्ड नहीं करते और न ही किसी की लाइव लोकेशन दिखाते हैं।",
     href: "/call-flags",
     ctaEn: "Open Call Flags",
     ctaHi: "कॉल फ़्लैग खोलें",
   },
   {
-    titleEn: "4. Learn & Risk Profile",
+    titleEn: "4. Learn and Risk Profile",
     titleHi: "4. सीखें और जोखिम प्रोफ़ाइल",
     captionEn:
-      "Read short step-by-step scam stories for UPI, KYC, digital arrest, job, loan, and investment frauds, then check your own safety habits in Risk Profile.",
+      "Want to see how common scams work? Head over to Learn for short stories on six everyday scams in India, complete with warning signs and a quick check. Then try Risk Profile to see how safe your daily habits are.",
     captionHi:
-      "UPI, KYC, डिजिटल अरेस्ट, जॉब, लोन और निवेश स्कैम की कहानियाँ पढ़ें, और जोखिम प्रोफ़ाइल में अपनी आदतों की जाँच करें।",
+      "जानना चाहते हैं कि आम स्कैम कैसे होते हैं? सीखें में भारत के छह आम स्कैम की छोटी कहानियाँ पढ़ें, खतरे के संकेत देखें और एक छोटा क्विज़ हल करें। फिर जोखिम प्रोफ़ाइल में अपनी आदतों की जाँच करें।",
     href: "/learn",
     ctaEn: "Open Learn",
     ctaHi: "सीखें खोलें",
   },
   {
-    titleEn: "5. Family Protect (consent only)",
+    titleEn: "5. Family Protect",
     titleHi: "5. फ़ैमिली प्रोटेक्ट",
     captionEn:
-      "Invite a family member using a private code. They must accept and enable consent. Only then do you receive masked in-app alerts when their scan is rated High Risk. Either side can unlink anytime.",
+      "You can also look out for your family together. Open Family Protect, create an invite code, and share it with someone you trust. They have to accept and turn on sharing first. After that, if one of their scans is high risk, you'll get a short alert here without seeing their full message. Either of you can remove the link anytime.",
     captionHi:
-      "किसी परिजन को कोड से आमंत्रित करें। उनके स्वीकार और सहमति देने के बाद ही उच्च जोखिम जाँच का मास्क अलर्ट दिखता है। कोई भी पक्ष कभी भी लिंक हटा सकता है।",
+      "आप अपने परिवार के साथ मिलकर भी सुरक्षित रह सकते हैं। फ़ैमिली प्रोटेक्ट खोलें, एक निमंत्रण कोड बनाएँ और भरोसेमंद परिजन को भेजें। पहले उन्हें स्वीकार करके शेयरिंग चालू करनी होगी। उसके बाद अगर उनकी कोई जाँच उच्च जोखिम निकलती है, तो आपको यहाँ छोटा अलर्ट मिलेगा। कोई भी कभी भी लिंक हटा सकता है।",
     href: "/family",
     ctaEn: "Open Family Protect",
     ctaHi: "फ़ैमिली प्रोटेक्ट खोलें",
   },
   {
-    titleEn: "6. Ask FraudLens & Voice Messages",
-    titleHi: "6. Ask FraudLens और वॉइस संदेश",
+    titleEn: "6. Ask FraudLens",
+    titleHi: "6. Ask FraudLens",
     captionEn:
-      "Tap the robot icon at the bottom-left to chat, use live voice, or record and send encrypted voice messages. We transcribe on the server and reply in your language with text and audio. We never ask for OTP, PIN, or passwords.",
+      "See the little robot button at the bottom left? Tap it whenever you have a question. You can type, talk live, or send a voice message, and we'll reply in your language with text and audio. We'll never ask for your PIN, password, or passcodes.",
     captionHi:
-      "नीचे बाएँ रोबोट आइकन पर क्लिक करें। आप चैट कर सकते हैं या वॉइस संदेश रिकॉर्ड कर भेज सकते हैं। सर्वर आपकी आवाज़ पढ़कर आपकी भाषा में टेक्स्ट व ऑडियो में जवाब देता है। हम कभी OTP, PIN या पासवर्ड नहीं माँगते।",
+      "नीचे बाएँ छोटा रोबोट बटन दिख रहा है? कोई भी सवाल होने पर उसे दबाएँ। आप टाइप कर सकते हैं, लाइव बात कर सकते हैं या वॉइस संदेश भेज सकते हैं। हम आपकी भाषा में टेक्स्ट और ऑडियो में जवाब देंगे, और कभी PIN, पासवर्ड या OTP नहीं माँगेंगे।",
     href: "/",
     ctaEn: "Close guide",
     ctaHi: "गाइड बंद करें",
   },
   {
-    titleEn: "7. Victim Help & 1930 SOS",
-    titleHi: "7. शिकायत सहायता और 1930 SOS",
+    titleEn: "7. Victim Help and 1930",
+    titleHi: "7. शिकायत सहायता और 1930",
     captionEn:
-      "If money is lost, act in the first hour: call your bank, press and hold SOS to open 1930, generate a formatted evidence PDF dossier, and track your complaint at cybercrime.gov.in.",
+      "If money has already been taken, every minute matters. Press and hold the red SOS button at the bottom right to open your dialer with nineteen thirty ready to call. You can also open Victim Help for a first hour checklist, download a clean PDF of your evidence, and track your complaint on the official cybercrime portal.",
     captionHi:
-      "पैसे कटने पर पहले घंटे में कार्रवाई करें: बैंक को कॉल करें, 1930 के लिए SOS दबाए रखें, सबूत PDF डाउनलोड करें और cybercrime.gov.in पर शिकायत ट्रैक करें।",
+      "अगर पैसे कट चुके हैं, तो हर मिनट कीमती है। नीचे दाएँ लाल SOS बटन को दबाए रखें ताकि डायलर में उन्नीस सौ तीस भरकर खुल जाए। शिकायत सहायता खोलकर पहले घंटे की चेकलिस्ट देखें, सबूत की PDF डाउनलोड करें और आधिकारिक साइबर पोर्टल पर अपनी शिकायत ट्रैक करें।",
     href: "/report",
     ctaEn: "Open Victim Help",
     ctaHi: "शिकायत सहायता खोलें",
